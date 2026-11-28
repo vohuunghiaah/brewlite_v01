@@ -31,6 +31,10 @@ export default function CartPanel({ onClose }: CartPanelProps) {
 
   const [paymentMethod, setPaymentMethod] =
     useState<PaymentMethod>('WALLET');
+  const [pickupMethod, setPickupMethod] = useState<'counter' | 'table'>('counter');
+  const [tableNumber, setTableNumber] = useState('');
+  const [voucherCode, setVoucherCode] = useState('');
+  const [discount, setDiscount] = useState(0);
 
   const [isPaying, setIsPaying] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -41,8 +45,29 @@ export default function CartPanel({ onClose }: CartPanelProps) {
     amount: number;
   } | null>(null);
 
+  const discountedTotal = Math.max(0, total - discount);
+
+  const applyVoucher = () => {
+    const code = voucherCode.trim().toUpperCase();
+    if (code === 'BREW10') {
+      setDiscount(Math.floor(total * 0.1));
+      setError(null);
+    } else if (code === 'BREW20') {
+      setDiscount(Math.floor(total * 0.2));
+      setError(null);
+    } else {
+      setDiscount(0);
+      setError('Mã giảm giá không hợp lệ.');
+    }
+  };
+
   const handlePayment = async () => {
     if (items.length === 0 || isPaying) return;
+
+    if (pickupMethod === 'table' && !tableNumber.trim()) {
+      setError('Vui lòng nhập số bàn.');
+      return;
+    }
 
     if (!isAuthenticated) {
       setIsAuthOpen(true);
@@ -307,6 +332,58 @@ export default function CartPanel({ onClose }: CartPanelProps) {
 
             <footer className="border-t border-stone-200 bg-stone-50 p-5">
               <h3 className="mb-3 font-bold text-[#382218]">
+                Phương thức nhận
+              </h3>
+              <div className="grid grid-cols-2 gap-3">
+                {[
+                  { id: 'counter' as const, label: 'Lấy tại quầy' },
+                  { id: 'table' as const, label: 'Giao tận bàn' },
+                ].map((option) => (
+                  <button
+                    type="button"
+                    key={option.id}
+                    onClick={() => setPickupMethod(option.id)}
+                    className={`rounded-xl border p-3 text-sm font-bold ${
+                      pickupMethod === option.id
+                        ? 'border-[#382218] bg-[#382218] text-white'
+                        : 'border-stone-300 bg-white text-stone-700'
+                    }`}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+              {pickupMethod === 'table' && (
+                <input
+                  value={tableNumber}
+                  onChange={(event) =>
+                    setTableNumber(event.target.value.replace(/\D/g, '').slice(0, 3))
+                  }
+                  placeholder="Số bàn (VD: 05)"
+                  className="mt-3 w-full rounded-xl border border-stone-300 px-3 py-2.5 text-center text-sm font-bold focus:border-amber-700 focus:outline-none"
+                />
+              )}
+
+              <h3 className="mb-3 mt-5 font-bold text-[#382218]">
+                Mã giảm giá
+              </h3>
+              <div className="flex gap-2">
+                <input
+                  value={voucherCode}
+                  onChange={(event) => setVoucherCode(event.target.value)}
+                  placeholder="Nhập BREW10 hoặc BREW20"
+                  className="min-w-0 flex-1 rounded-xl border border-stone-300 px-3 py-2.5 text-sm uppercase focus:border-amber-700 focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={applyVoucher}
+                  className="rounded-xl border border-[#382218] px-4 text-sm font-bold text-[#382218]"
+                >
+                  Áp dụng
+                </button>
+              </div>
+
+              <h3 className="mb-3 font-bold text-[#382218]">
                 Phương thức thanh toán
               </h3>
 
@@ -357,9 +434,14 @@ export default function CartPanel({ onClose }: CartPanelProps) {
                 </span>
 
                 <span className="text-xl font-black text-[#382218]">
-                  {formatVND(total)}
+                  {formatVND(discountedTotal)}
                 </span>
               </div>
+              {discount > 0 && (
+                <p className="mt-1 text-right text-xs font-semibold text-emerald-700">
+                  Đã giảm {formatVND(discount)}
+                </p>
+              )}
 
               <p className="mt-2 text-xs text-stone-500">
                 Kiểm tra đơn hàng và cập nhật số lượng trước khi tiếp tục.
@@ -373,7 +455,7 @@ export default function CartPanel({ onClose }: CartPanelProps) {
               >
                 {isPaying
                   ? 'Đang xử lý thanh toán...'
-                  : `Thanh toán ${formatVND(total)}`}
+                  : `Thanh toán ${formatVND(discountedTotal)}`}
               </button>
             </footer>
           </>
