@@ -171,7 +171,7 @@ Compose sẽ build Frontend Next.js và Backend NestJS, chờ PostgreSQL sẵn s
 - Backend API: `http://localhost:3001`
 - Lịch sử đơn hàng sau khi đăng nhập: `http://localhost:3000/orders`
 
-Có thể tùy chỉnh cổng và thông tin xác thực trong `.env` ở thư mục gốc (tạo từ `.env.example`). Compose tự tạo `DATABASE_URL` cho PostgreSQL trong network nội bộ. Giá trị mặc định chỉ dành cho phát triển cục bộ; hãy đổi `POSTGRES_PASSWORD` và `JWT_SECRET` trước khi triển khai ra môi trường khác. Dữ liệu PostgreSQL được lưu trong volume `postgres-data`, nên vẫn còn sau khi dừng container bằng `docker compose down`. Lệnh `docker compose down -v` sẽ xóa volume và toàn bộ dữ liệu.
+Có thể tùy chỉnh cổng và thông tin xác thực trong `.env` ở thư mục gốc (tạo từ `.env.example`). Compose tự tạo `DATABASE_URL` cho PostgreSQL trong network nội bộ. Giá trị mặc định chỉ dành cho phát triển cục bộ; hãy đổi `POSTGRES_PASSWORD` và `JWT_SECRET` trước khi triển khai ra môi trường khác. Dữ liệu PostgreSQL được lưu trong volume `brewlite-v01-postgres-data`, nên vẫn còn sau khi dừng container bằng `docker compose down`. Lệnh `docker compose down -v` sẽ xóa volume và toàn bộ dữ liệu.
 
 Để chạy backend trực tiếp ngoài Docker, cần có PostgreSQL đang chạy và cấu hình môi trường riêng:
 

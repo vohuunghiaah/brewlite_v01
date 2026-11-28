@@ -35,6 +35,18 @@ export default function HeroBanner() {
           Cashierless · Cashless · Cà phê thật ngon
         </p>
       </div>
+
+      <div className="relative z-10 mt-7 flex items-center gap-5 sm:absolute sm:right-10 sm:top-1/2 sm:mt-0 sm:-translate-y-1/2">
+        <div className="text-center">
+          <p className="text-3xl font-black text-amber-400">6</p>
+          <p className="mt-1 text-[10px] font-bold uppercase tracking-widest text-amber-100/80">Món mới</p>
+        </div>
+        <div className="h-10 w-px bg-white/15" />
+        <div className="text-center">
+          <p className="text-3xl font-black text-amber-400">0đ</p>
+          <p className="mt-1 text-[10px] font-bold uppercase tracking-widest text-amber-100/80">Phí giao vận</p>
+        </div>
+      </div>
     </section>
   );
 }
