@@ -70,7 +70,7 @@ try {
   const snapshot = () => sql('SELECT id, name, price, stock, version FROM products ORDER BY id');
   setup('db:migrate');
   setup('db:seed');
-  assert.equal(sql('SELECT count(*) FROM migrations'), '5');
+  assert.equal(sql('SELECT count(*) FROM migrations'), '6');
   assert.equal(sql('SELECT count(*) FROM products'), '15');
   assert.equal(sql("SELECT count(*) FROM information_schema.columns WHERE table_schema='public' AND table_name='users' AND column_name='role'"), '1');
   // Simulate an inventory correction. A second seed must preserve it.
@@ -78,7 +78,7 @@ try {
   const before = snapshot();
   setup('db:migrate');
   setup('db:seed');
-  assert.equal(sql('SELECT count(*) FROM migrations'), '5');
+  assert.equal(sql('SELECT count(*) FROM migrations'), '6');
   assert.equal(snapshot(), before);
   console.log('Repeated setup preserved migrations and 15 catalog rows:\n' + before);
 

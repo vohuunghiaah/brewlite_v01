@@ -14,19 +14,7 @@ import { Product } from '../products/entities/product.entity';
 
 import { CreateOrderDto } from './dto/create-order.dto';
 
-export const SIZE_PRICE_MODIFIERS: Record<ProductSize, number> = {
-  [ProductSize.SMALL]: 0,
-  [ProductSize.MEDIUM]: 5000,
-  [ProductSize.LARGE]: 10000,
-};
-
-export const TOPPING_PRICES: Record<string, number> = {
-  'Kem cheese': 10000,
-  'Trân châu trắng': 8000,
-  'Thạch đào': 8000,
-  'Sốt caramel': 6000,
-  'Thạch sương sáo': 6000,
-};
+import { SIZE_PRICE_MODIFIERS, TOPPING_PRICES } from '../products/customization';
 
 @Injectable()
 export class OrdersService {

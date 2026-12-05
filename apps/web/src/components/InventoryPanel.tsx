@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import RecipePanel from "./RecipePanel";
 import { API_URL } from "../app/api-url";
 
 type Unit = "g" | "ml" | "piece";
@@ -132,6 +133,7 @@ export default function InventoryPanel({ token }: { token: string }) {
           </li>)}</ul> : <p>Chưa có phiếu kho.</p>}
         </>}
       </>}
+      {!loading && !error && <RecipePanel token={token} ingredients={rows} />}
     </section>
   );
 }

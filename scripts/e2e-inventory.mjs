@@ -48,6 +48,14 @@ try {
     await panel.getByRole('button',{name,exact:true}).click();
     await panel.getByText(/Nhập kho thử nghiệm/).waitFor();
     assert.equal((await db.query('SELECT on_hand FROM ingredients WHERE name=$1',[name])).rows[0].on_hand,'1500.000');
+    await panel.getByText('Công thức pha chế',{exact:true}).click();
+    const [product] = await (await fetch(cfg.apiUrl+'/products')).json();
+    await panel.getByLabel('Món hoặc topping').selectOption('p:'+product.id);
+    await panel.getByLabel(name+' (ml)',{exact:true}).fill('150');
+    await panel.getByRole('button',{name:/Lưu phiên bản/}).click();
+    await panel.getByText(/Đã lưu phiên bản/).waitFor();
+    await panel.getByRole('button',{name:'Kiểm tra khả năng pha'}).click();
+    await panel.getByText(/Có thể pha 10 phần/).waitFor();
     if (process.env.SCREENSHOT_DIR) await panel.screenshot({path:process.env.SCREENSHOT_DIR+'/inventory-tablet.png'});
     console.log('Inventory browser acceptance passed: admin, ingredient, 1.5 l receipt, persisted balance and history.');
   } finally { await browser.close(); }
