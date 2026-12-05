@@ -1196,6 +1196,74 @@
               }
             }
           ]
+        },
+        {
+          "name": "Lịch sử công thức",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/inventory/recipes",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminAccessToken}}"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Danh sách topping",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/inventory/recipes/toppings",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminAccessToken}}"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Lưu công thức",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/inventory/recipes",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminAccessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": {{productId}},\n  \"size\": \"SMALL\",\n  \"previousVersion\": 0,\n  \"items\": [\n    {\n      \"ingredientId\": {{ingredientId}},\n      \"quantity\": \"20\"\n    }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "Kiểm tra khả năng pha",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/inventory/recipes/preview",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminAccessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"productId\": {{productId}},\n      \"size\": \"SMALL\",\n      \"quantity\": 1,\n      \"toppings\": []\n    }\n  ]\n}"
+            }
+          }
         }
       ]
     }
