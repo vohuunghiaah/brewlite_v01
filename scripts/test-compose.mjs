@@ -70,15 +70,15 @@ try {
   const snapshot = () => sql('SELECT id, name, price, stock, version FROM products ORDER BY id');
   setup('db:migrate');
   setup('db:seed');
-  assert.equal(sql('SELECT count(*) FROM migrations'), '4');
+  assert.equal(sql('SELECT count(*) FROM migrations'), '5');
   assert.equal(sql('SELECT count(*) FROM products'), '15');
-  assert.equal(sql("SELECT count(*) FROM information_schema.columns WHERE table_schema='public' AND table_name='users' AND column_name='role'"), '0');
+  assert.equal(sql("SELECT count(*) FROM information_schema.columns WHERE table_schema='public' AND table_name='users' AND column_name='role'"), '1');
   // Simulate an inventory correction. A second seed must preserve it.
   sql('UPDATE products SET stock = stock + 1 WHERE id = (SELECT min(id) FROM products)');
   const before = snapshot();
   setup('db:migrate');
   setup('db:seed');
-  assert.equal(sql('SELECT count(*) FROM migrations'), '4');
+  assert.equal(sql('SELECT count(*) FROM migrations'), '5');
   assert.equal(snapshot(), before);
   console.log('Repeated setup preserved migrations and 15 catalog rows:\n' + before);
 
@@ -105,6 +105,7 @@ try {
   script('test-env-safety.mjs');
   script('e2e-mvp-acceptance.mjs');
   script('e2e-security-exceptions.mjs');
+  script('e2e-inventory.mjs');
 
   compose('stop', 'db');
   await health(503, { status: 'error', database: 'down' });

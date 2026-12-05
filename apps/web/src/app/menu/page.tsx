@@ -28,6 +28,7 @@ import AuthModal from "../../components/AuthModal";
 import CheckoutScreen from "../../components/CheckoutScreen";
 import OrderConfirmation from "../../components/OrderConfirmation";
 import OrderHistory, { OrderHistoryItem } from "../../components/OrderHistory";
+import InventoryPanel from "../../components/InventoryPanel";
 import AccountScreen from "../../components/AccountScreen";
 import { ToastContainer, ToastItem } from "../../components/Toast";
 
@@ -62,6 +63,7 @@ const initialModalState: ModalState = {
 const getServerModalSnapshot = () => initialModalState;
 
 interface AuthUser {
+  role?: "CUSTOMER" | "STAFF" | "ADMIN";
   id: number;
   email: string;
 }
@@ -1226,6 +1228,9 @@ export default function MenuPage() {
             error={ordersError}
             onNavigateToHistory={() => navigate("orders")}
           />
+        )}
+        {activeNav === "account" && user?.role === "ADMIN" && authToken && (
+          <InventoryPanel key={user.id} token={authToken} />
         )}
       </main>
 

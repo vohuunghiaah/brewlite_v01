@@ -20,6 +20,9 @@ export class User {
   @Column({ type: 'varchar', length: 60, select: false })
   passwordHash: string;
 
+  @Column({ type: 'varchar', length: 12, default: 'CUSTOMER' })
+  role!: 'CUSTOMER' | 'STAFF' | 'ADMIN';
+
   @CreateDateColumn()
   createdAt: Date;
 }

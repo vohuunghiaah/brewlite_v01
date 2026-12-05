@@ -1,6 +1,6 @@
 {
   "info": {
-    "name": "BrewLite ASM2 LOCAL",
+    "name": "BrewLite v01 LOCAL",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "event": [
@@ -1039,6 +1039,159 @@
                   "  pm.expect(d.message).to.be.a('string');",
                   "  pm.environment.unset('fixtureId');",
                   "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Kho nguyên liệu (quản trị)",
+      "item": [
+        {
+          "name": "Danh sách nguyên liệu",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/inventory/ingredients",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminAccessToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Thành công\", () => pm.expect(pm.response.code).to.be.oneOf([200,201]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tạo nguyên liệu",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/inventory/ingredients",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminAccessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Sữa thử {{$guid}}\",\n  \"unit\": \"ml\",\n  \"lowStock\": \"200\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Thành công\", () => pm.expect(pm.response.code).to.be.oneOf([200,201]));",
+                  "if (pm.response.code === 201) pm.environment.set(\"ingredientId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sửa ngưỡng cảnh báo",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/inventory/ingredients/{{ingredientId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminAccessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"lowStock\": \"150\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Thành công\", () => pm.expect(pm.response.code).to.be.oneOf([200,201]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lịch sử phiếu",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/inventory/ingredients/{{ingredientId}}/movements",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminAccessToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Thành công\", () => pm.expect(pm.response.code).to.be.oneOf([200,201]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ghi phiếu nhập",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/inventory/ingredients/{{ingredientId}}/movements",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminAccessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"requestId\": \"{{movementRequestId}}\",\n  \"kind\": \"RECEIPT\",\n  \"quantity\": \"1\",\n  \"unit\": \"l\",\n  \"receiptCost\": \"30000\",\n  \"reason\": \"Nhập thử\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Thành công\", () => pm.expect(pm.response.code).to.be.oneOf([200,201]));"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "if (!pm.environment.get(\"movementRequestId\")) pm.environment.set(\"movementRequestId\", pm.variables.replaceIn(\"{{$guid}}\"));"
                 ]
               }
             }
