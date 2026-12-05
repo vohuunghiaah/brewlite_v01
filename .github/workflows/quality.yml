@@ -86,7 +86,7 @@ jobs:
       - name: Lint
         run: npm run lint
       - name: Unit & Integration Tests
-        run: npm test
+        run: npm test -- --runInBand
         env:
           RUN_PG_TESTS: 'true'
           POSTGRES_HOST: localhost

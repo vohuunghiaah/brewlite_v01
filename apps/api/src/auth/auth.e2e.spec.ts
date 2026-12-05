@@ -34,6 +34,7 @@ describe('Auth endpoints', () => {
       }
       const account = {
         ...details,
+        role: 'CUSTOMER' as const,
         id: accounts.size + 1,
         createdAt: new Date(),
       };
@@ -90,6 +91,7 @@ describe('Auth endpoints', () => {
     expect(response.body).toEqual({
       id: account!.id,
       email: account!.email,
+      role: 'CUSTOMER',
       createdAt: account!.createdAt.toISOString(),
     });
 

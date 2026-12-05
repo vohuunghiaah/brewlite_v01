@@ -9,6 +9,7 @@ import { OrdersModule } from './orders/orders.module';
 import { AuthModule } from './auth/auth.module';
 import { PaymentsModule } from './payments/payments.module';
 import { databaseOptions } from './database';
+import { InventoryModule } from './inventory/inventory.module';
 import { HealthController } from './health.controller';
 
 @Module({
@@ -31,6 +32,7 @@ import { HealthController } from './health.controller';
       }),
     }),
 
+    InventoryModule,
     ProductsModule,
     AuthModule,
     OrdersModule,
