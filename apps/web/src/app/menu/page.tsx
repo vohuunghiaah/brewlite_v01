@@ -84,6 +84,20 @@ interface BuzzerTicketData {
   items: CartItem[];
 }
 
+type CartSelection = Pick<CartItem, "productId" | "size" | "toppings" | "quantity">;
+
+async function quotePortions(productId:number, size:CustomizationOption["size"], toppings:string[], items:CartSelection[], signal?:AbortSignal) {
+  const cart = items.map(({productId,size,toppings,quantity}) => ({productId,size,toppings,quantity}));
+  const response = await fetch(`${API_URL}/products/availability`, {
+    method:"POST", signal, headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({selection:{productId,size,toppings,quantity:1},cart}),
+  });
+  if (!response.ok) throw new Error("Chưa kiểm tra được nguyên liệu.");
+  const {capacity} = await response.json();
+  if (!Number.isSafeInteger(capacity) || capacity < 0) throw new Error("Số lượng khả dụng chưa xác định.");
+  return capacity as number;
+}
+
 export default function MenuPage() {
   const pathname = usePathname();
   const initialView: NavView = pathname === "/" ? "home" : "menu";
@@ -231,15 +245,8 @@ export default function MenuPage() {
   }, []);
 
   // ================= 4. THÊM MÓN & QUẢN LÝ GIỎ HÀNG =================
-  const getAvailability = useCallback(async (productId: number, size: CustomizationOption["size"], toppings: string[], signal?: AbortSignal) => {
-    const cart = cartItems.map(({productId, size, toppings, quantity}) => ({productId, size, toppings, quantity}));
-    const response = await fetch(`${API_URL}/products/availability`, {method:"POST", signal,
-      headers:{"Content-Type":"application/json"}, body:JSON.stringify({selection:{productId,size,toppings,quantity:1},cart})});
-    if (!response.ok) throw new Error("Chưa kiểm tra được nguyên liệu.");
-    const {capacity} = await response.json();
-    if (!Number.isSafeInteger(capacity) || capacity < 0) throw new Error("Số lượng khả dụng chưa xác định.");
-    return capacity as number;
-  }, [cartItems]);
+  const getAvailability = useCallback((productId:number, size:CustomizationOption["size"], toppings:string[], signal?:AbortSignal) =>
+    quotePortions(productId, size, toppings, cartItems, signal), [cartItems]);
 
   const addItemToCart = useCallback(
     (
@@ -795,6 +802,7 @@ export default function MenuPage() {
       return;
     }
 
+    const planned: CartSelection[] = [...cartItems];
     let addedCount = 0;
     const warnings: string[] = [];
     const currentCartQuantities: Record<number, number> = {};
@@ -826,7 +834,15 @@ export default function MenuPage() {
       }
 
       const alreadyInCart = currentCartQuantities[liveProduct.id] || 0;
-      const remainingStock = Math.max(0, currentStock - alreadyInCart);
+      let remainingStock = Math.max(0, currentStock - alreadyInCart);
+      if (liveProduct.recipeCapacity !== undefined) {
+        try {
+          remainingStock = await quotePortions(item.productId, item.size, item.toppings ?? [], planned);
+        } catch {
+          warnings.push(`Chưa xác minh được nguyên liệu cho ${itemName}`);
+          continue;
+        }
+      }
 
       if (remainingStock <= 0) {
         warnings.push(
@@ -850,6 +866,7 @@ export default function MenuPage() {
         qtyToAdd
       );
 
+      planned.push({productId:item.productId,size:item.size,toppings:item.toppings ?? [],quantity:qtyToAdd});
       currentCartQuantities[liveProduct.id] = (currentCartQuantities[liveProduct.id] || 0) + qtyToAdd;
       addedCount += qtyToAdd;
     }
