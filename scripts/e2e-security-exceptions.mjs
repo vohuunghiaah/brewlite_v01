@@ -1,3 +1,4 @@
+import { stockTestProduct } from './ingredient-test-fixture.mjs';
 import assert from 'node:assert/strict';
 import * as crypto from 'crypto';
 import {
@@ -45,6 +46,7 @@ async function runSecurityAndExceptionsTests() {
   });
   assert.equal(drink.status, 201);
   const activeProductId = drink.data.id;
+  const stockId = stockTestProduct(activeProductId, 10);
   console.log(`✔ Fixture thanh toán #${activeProductId} có tồn kho riêng`);
 
   // 1. Tạo 2 người dùng để kiểm thử xác thực và IDOR
@@ -221,8 +223,8 @@ async function runSecurityAndExceptionsTests() {
   // Test 5: Replay Idempotency Key (FR-08)
   // -------------------------------------------------------------
   console.log('\n--- TEST 5: Idempotency Replay (FR-08) ---');
-  const stockBeforeReplay = parseInt(queryDb(`SELECT stock FROM products WHERE id = ${activeProductId};`), 10);
-  const versionBeforeReplay = parseInt(queryDb(`SELECT version FROM products WHERE id = ${activeProductId};`), 10);
+  const stockBeforeReplay = parseInt(queryDb(`SELECT on_hand FROM ingredients WHERE id=${stockId};`), 10);
+  const versionBeforeReplay = parseInt(queryDb(`SELECT count(*) FROM ingredient_movements WHERE ingredient_id=${stockId} AND order_id IS NOT NULL;`), 10);
 
   const replayRes = await apiRequest('/payments', {
     method: 'POST',
@@ -238,8 +240,8 @@ async function runSecurityAndExceptionsTests() {
   });
   console.log(`Replay response isDuplicate: ${replayRes.data.isDuplicate}, status: ${replayRes.data.status}`);
 
-  const stockAfterReplay = parseInt(queryDb(`SELECT stock FROM products WHERE id = ${activeProductId};`), 10);
-  const versionAfterReplay = parseInt(queryDb(`SELECT version FROM products WHERE id = ${activeProductId};`), 10);
+  const stockAfterReplay = parseInt(queryDb(`SELECT on_hand FROM ingredients WHERE id=${stockId};`), 10);
+  const versionAfterReplay = parseInt(queryDb(`SELECT count(*) FROM ingredient_movements WHERE ingredient_id=${stockId} AND order_id IS NOT NULL;`), 10);
   console.log(`Tồn kho: Trước (${stockBeforeReplay}, v${versionBeforeReplay}), Sau (${stockAfterReplay}, v${versionAfterReplay})`);
 
   if (
@@ -271,7 +273,7 @@ async function runSecurityAndExceptionsTests() {
   const order2Id = orderRes2.data.id;
   const order2Amount = Number(orderRes2.data.totalAmount);
 
-  const stockBeforeRace = parseInt(queryDb(`SELECT stock FROM products WHERE id = ${activeProductId};`), 10);
+  const stockBeforeRace = parseInt(queryDb(`SELECT on_hand FROM ingredients WHERE id=${stockId};`), 10);
 
   const keyA = crypto.randomUUID();
   const keyB = crypto.randomUUID();
@@ -304,7 +306,7 @@ async function runSecurityAndExceptionsTests() {
   ]);
 
   console.log(`Request A status: ${raceA.status}, Request B status: ${raceB.status}`);
-  const stockAfterRace = parseInt(queryDb(`SELECT stock FROM products WHERE id = ${activeProductId};`), 10);
+  const stockAfterRace = parseInt(queryDb(`SELECT on_hand FROM ingredients WHERE id=${stockId};`), 10);
   console.log(`Tồn kho: ${stockBeforeRace} -> ${stockAfterRace} (chênh lệch: ${stockBeforeRace - stockAfterRace})`);
 
   const exactlyOneSucceeded =
@@ -393,17 +395,11 @@ async function runSecurityAndExceptionsTests() {
   );
   console.log(`Tạo sản phẩm giới hạn #${specialProdId} với tồn kho = 2 ly`);
 
-  const orderRes4 = await apiRequest('/orders', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${token1}` },
-    body: JSON.stringify({
-      customerName: 'OCC Conflict Customer',
-      customerPhone: '0904444444',
-      items: [{ productId: specialProdId, quantity: 2, size: 'SMALL', toppings: [] }],
-    }),
-  });
-  const order4Id = orderRes4.data.id;
-  if (orderRes4.status !== 201) throw new Error('Expected TX1 to commit before the stock change');
+  // Reconstruct a pre-migration unpaid order to exercise its historical OCC/refund contract.
+  const order4Id = Number.parseInt(queryDb(`INSERT INTO orders("userId","customerName","customerPhone","totalAmount")
+    VALUES(${user1Id},'Legacy fixture','0904444444',200000) RETURNING id`),10);
+  queryDb(`INSERT INTO order_items("orderId","productId","productName",quantity,"unitPrice",subtotal)
+    VALUES(${order4Id},${specialProdId},'Legacy fixture',2,100000,200000)`);
   queryDb(`UPDATE products SET stock = 1, version = version + 1 WHERE id = ${specialProdId}`);
   const occRefundKey = crypto.randomUUID();
 
@@ -502,6 +498,7 @@ async function runSecurityAndExceptionsTests() {
   });
   assert.equal(fixture.status, 201);
   const productId = fixture.data.id;
+  stockTestProduct(productId, 2);
   const create = items => apiRequest('/orders', {
     method: 'POST', headers: { Authorization: `Bearer ${token2}` },
     body: JSON.stringify({ customerName: 'Integration', customerPhone: '0901234567', items }),

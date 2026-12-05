@@ -20,11 +20,12 @@ export class ProductsService {
 
   // Lấy danh sách sản phẩm
   async findAll(): Promise<Product[]> {
-    return this.productsRepository.find({
+    const products = await this.productsRepository.find({
       order: {
         id: 'ASC',
       },
     });
+    return products.map(product => Object.assign(product, {stock: product.recipeCapacity}));
   }
 
   // Lấy chi tiết sản phẩm theo ID
@@ -39,7 +40,7 @@ export class ProductsService {
       );
     }
 
-    return product;
+    return Object.assign(product, {stock: product.recipeCapacity});
   }
 
   // Thêm sản phẩm mới
@@ -59,7 +60,8 @@ export class ProductsService {
     id: number,
     updateProductDto: UpdateProductDto,
   ): Promise<Product> {
-    const product = await this.findOne(id);
+    const product = await this.productsRepository.findOne({where:{id}});
+    if (!product) throw new NotFoundException(`Không tìm thấy sản phẩm có ID ${id}`);
 
     this.productsRepository.merge(product, {
       ...updateProductDto,
@@ -75,7 +77,8 @@ export class ProductsService {
   async remove(
     id: number,
   ): Promise<{ message: string }> {
-    const product = await this.findOne(id);
+    const product = await this.productsRepository.findOne({where:{id}});
+    if (!product) throw new NotFoundException(`Không tìm thấy sản phẩm có ID ${id}`);
 
     await this.productsRepository.remove(product);
 

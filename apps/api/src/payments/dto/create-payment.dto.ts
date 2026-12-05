@@ -21,7 +21,7 @@ export class CreatePaymentDto {
   @Min(1)
   orderId: number;
 
-  @IsNumber()
+  @IsNumber({maxDecimalPlaces: 2})
   @IsPositive()
   amount: number;
 

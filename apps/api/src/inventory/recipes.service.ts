@@ -1,6 +1,6 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { DataSource } from 'typeorm';
-import { PublishRecipeDto, RecipePreviewDto } from './recipes.dto';
+import { AvailabilityDto, CartRecipeLineDto, PublishRecipeDto, RecipePreviewDto } from './recipes.dto';
 
 @Injectable()
 export class RecipesService {
@@ -50,14 +50,23 @@ export class RecipesService {
     });
   }
 
-  async preview(dto: RecipePreviewDto) {
+  async availability(dto: AvailabilityDto) {
+    const result = await this.calculate([dto.selection], dto.cart);
+    return { capacity: Math.min(2147483647, Number(result.capacity)) };
+  }
+
+  preview(dto: RecipePreviewDto) {
+    return this.calculate(dto.items, []);
+  }
+
+  private async calculate(selection: CartRecipeLineDto[], cart: CartRecipeLineDto[]) {
     // One PostgreSQL snapshot covers selected recipe versions, availability and costs.
     const [result] = await this.db.query(`WITH cart AS (
-      SELECT * FROM jsonb_to_recordset($1::jsonb) AS l("productId" int,size text,quantity int,toppings jsonb)
+      SELECT * FROM jsonb_to_recordset($1::jsonb) AS l("productId" int,size text,quantity int,toppings jsonb,fixed boolean)
     ), components AS (
-      SELECT "productId" AS product_id,size,NULL::text AS topping,quantity FROM cart
+      SELECT "productId" AS product_id,size,NULL::text AS topping,quantity,fixed FROM cart
       UNION ALL
-      SELECT NULL,NULL,topping,quantity FROM cart CROSS JOIN LATERAL jsonb_array_elements_text(toppings) AS t(topping)
+      SELECT NULL,NULL,topping,quantity,fixed FROM cart CROSS JOIN LATERAL jsonb_array_elements_text(toppings) AS t(topping)
     ), selected AS (
       SELECT c.*,r.id FROM components c LEFT JOIN LATERAL (
         SELECT id FROM recipe_versions r WHERE r.product_id IS NOT DISTINCT FROM c.product_id
@@ -66,7 +75,8 @@ export class RecipesService {
       ) r ON true
     ), needs AS (
       SELECT i.id,i.name,i.unit,i.active,i.unit_cost,i.on_hand-i.reserved AS available,
-             sum(s.quantity*l.quantity) AS required
+             sum(CASE WHEN s.fixed THEN s.quantity*l.quantity ELSE 0 END) AS in_cart,
+             sum(CASE WHEN s.fixed THEN 0 ELSE s.quantity*l.quantity END) AS required
       FROM selected s JOIN recipe_items l ON l.recipe_id=s.id JOIN ingredients i ON i.id=l.ingredient_id
       GROUP BY i.id
     ), coverage AS (
@@ -74,12 +84,13 @@ export class RecipesService {
              NOT EXISTS(SELECT FROM cart c LEFT JOIN products p ON p.id=c."productId"
                          WHERE p.id IS NULL OR NOT p."isAvailable") AS sellable
     ) SELECT complete, CASE WHEN complete AND sellable THEN coalesce(
-        (SELECT min(CASE WHEN active THEN floor(available/required) ELSE 0 END) FROM needs),0) ELSE 0 END::text AS capacity,
+        (SELECT min(CASE WHEN NOT active OR available<in_cart THEN 0
+          WHEN required>0 THEN floor((available-in_cart)/required) END) FROM needs),0) ELSE 0 END::text AS capacity,
       CASE WHEN complete THEN (SELECT round(sum(required*unit_cost),2)::text FROM needs) END AS cost,
       (SELECT coalesce(jsonb_agg(jsonb_build_object('ingredientId',id,'name',name,'unit',unit,
              'required',required::text,'available',available::text) ORDER BY id),'[]') FROM needs) AS ingredients,
       (SELECT coalesce(jsonb_agg(DISTINCT id) FILTER (WHERE id IS NOT NULL),'[]') FROM selected) AS "recipeIds"
-      FROM coverage`, [JSON.stringify(dto.items)]);
+      FROM coverage`, [JSON.stringify([...selection.map(line => ({...line,fixed:false})), ...cart.map(line => ({...line,fixed:true}))])]);
     return result;
   }
 }

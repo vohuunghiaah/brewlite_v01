@@ -21,6 +21,7 @@ describe('OrdersService - Customization & Cart Acceptance Tests', () => {
     price: '45000.00',
     isAvailable: true,
     stock: 10,
+    recipeCapacity: 10,
   } as Product;
 
   const mockProductUnavailable = {
@@ -96,12 +97,12 @@ describe('OrdersService - Customization & Cart Acceptance Tests', () => {
     service = module.get<OrdersService>(OrdersService);
   });
 
-  it('rejects combined quantities exceeding stock across sizes before TX1 commits', async () => {
+  it('rejects repeated identical variants exceeding the recipe limit before checkout', async () => {
     await expect(service.create({
       customerName: 'Test', customerPhone: '0901234567',
       items: [
         { productId: 1, size: ProductSize.SMALL, quantity: 6 },
-        { productId: 1, size: ProductSize.LARGE, quantity: 5 },
+        { productId: 1, size: ProductSize.SMALL, quantity: 5 },
       ],
     }, 1)).rejects.toThrow('không đủ tồn kho');
   });

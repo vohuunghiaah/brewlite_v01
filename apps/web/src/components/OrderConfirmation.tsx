@@ -130,12 +130,17 @@ export default function OrderConfirmation({
     headerSubtitle = "Đơn hàng đã được phục vụ hoàn tất. Cảm ơn bạn đã ghé thăm BrewLite!";
     IconComponent = CheckCircle;
     iconBoxBg = "bg-[#10B981]";
-  } else if (isCancelled) {
+  } else if (isCancelled || status === "EXPIRED") {
     badgeText = "Đã hủy";
     badgeColor = "bg-[#EF4444]/20 text-[#EF4444] border-[#EF4444]/30";
     dotColor = "bg-[#EF4444]";
     headerTitle = "Đơn hàng đã hủy";
     headerSubtitle = "Đơn hàng này đã được hủy trên hệ thống.";
+    if (status === "EXPIRED") {
+      badgeText = "Hết hạn";
+      headerTitle = "Đã hết hạn thanh toán";
+      headerSubtitle = "Thời gian giữ nguyên liệu đã kết thúc. Bạn có thể đặt đơn mới.";
+    }
     IconComponent = XCircle;
     iconBoxBg = "bg-[#EF4444]";
   } else if (isFailed) {

@@ -33,6 +33,7 @@ import AccountScreen from "../../components/AccountScreen";
 import { ToastContainer, ToastItem } from "../../components/Toast";
 
 interface OrderResponse {
+  expiresAt?: string | null;
   id?: number;
   customerName?: string;
   status?: string;
@@ -40,6 +41,7 @@ interface OrderResponse {
 }
 
 interface PendingOrderState {
+  expiresAt?: string | null;
   id: number;
   status: string;
   totalAmount?: number;
@@ -229,6 +231,16 @@ export default function MenuPage() {
   }, []);
 
   // ================= 4. THÊM MÓN & QUẢN LÝ GIỎ HÀNG =================
+  const getAvailability = useCallback(async (productId: number, size: CustomizationOption["size"], toppings: string[], signal?: AbortSignal) => {
+    const cart = cartItems.map(({productId, size, toppings, quantity}) => ({productId, size, toppings, quantity}));
+    const response = await fetch(`${API_URL}/products/availability`, {method:"POST", signal,
+      headers:{"Content-Type":"application/json"}, body:JSON.stringify({selection:{productId,size,toppings,quantity:1},cart})});
+    if (!response.ok) throw new Error("Chưa kiểm tra được nguyên liệu.");
+    const {capacity} = await response.json();
+    if (!Number.isSafeInteger(capacity) || capacity < 0) throw new Error("Số lượng khả dụng chưa xác định.");
+    return capacity as number;
+  }, [cartItems]);
+
   const addItemToCart = useCallback(
     (
       product: Product,
@@ -258,7 +270,7 @@ export default function MenuPage() {
         .filter((item) => item.productId === product.id)
         .reduce((sum, item) => sum + item.quantity, 0);
 
-      if (currentInCart + quantity > stock) {
+      if (product.recipeCapacity === undefined && currentInCart + quantity > stock) {
         showToast(
           `Không thể thêm ${quantity} ly. Số lượng trong giỏ (${currentInCart} ly) sẽ vượt quá tồn kho (${stock} ly).`,
           "warning"
@@ -338,17 +350,28 @@ export default function MenuPage() {
   );
 
   const handleQuickAdd = useCallback(
-    (product: Product) => {
+    async (product: Product) => {
+      if (product.recipeCapacity !== undefined) {
+        try {
+          if (await getAvailability(product.id, "SMALL", []) < 1) {
+            showToast("Không còn đủ nguyên liệu cho size S trong giỏ này.", "warning");
+            return;
+          }
+        } catch {
+          showToast("Chưa kiểm tra được nguyên liệu. Vui lòng thử lại.", "warning");
+          return;
+        }
+      }
       const added = addItemToCart(product, "SMALL", [], "", 1);
       if (added) {
         showToast(`Đã thêm ${product.name} vào giỏ hàng ☕`, "success");
       }
     },
-    [addItemToCart, showToast]
+    [addItemToCart, getAvailability, showToast]
   );
 
   const updateCartItemQuantity = useCallback(
-    (key: string, delta: number) => {
+    async (key: string, delta: number) => {
       setPendingOrder(null);
       if (delta > 0) {
         const targetItem = cartItems.find((item) => item.key === key);
@@ -369,7 +392,17 @@ export default function MenuPage() {
             const currentTotal = cartItems
               .filter((item) => item.productId === targetItem.productId)
               .reduce((sum, item) => sum + item.quantity, 0);
-            if (currentTotal + delta > stock) {
+            if (targetProduct.recipeCapacity !== undefined) {
+              try {
+                if (await getAvailability(targetItem.productId, targetItem.size, targetItem.toppings) < delta) {
+                  showToast("Không đủ nguyên liệu để tăng số lượng.", "warning");
+                  return;
+                }
+              } catch {
+                showToast("Chưa kiểm tra được nguyên liệu. Vui lòng thử lại.", "warning");
+                return;
+              }
+            } else if (currentTotal + delta > stock) {
               showToast(
                 `Không thể tăng thêm. Tồn kho của ${targetItem.productName} chỉ còn ${stock} ly.`,
                 "warning"
@@ -400,7 +433,7 @@ export default function MenuPage() {
       });
       setOrderError("");
     },
-    [cartItems, products, setCartItems, showToast]
+    [cartItems, products, getAvailability, setCartItems, showToast]
   );
 
   const removeCartItem = useCallback(
@@ -535,6 +568,7 @@ export default function MenuPage() {
         setPendingOrder({
           id: orderId,
           status: orderStatus,
+          expiresAt: data.expiresAt,
           totalAmount: totalCartPrice,
           items: [...cartItems],
           isHistorical: false,
@@ -940,6 +974,7 @@ export default function MenuPage() {
       setPendingOrder({
         id: freshOrder.id,
         status: freshOrder.status,
+        expiresAt: freshOrder.expiresAt,
         totalAmount: parsedAmount,
         items: mappedItems,
         isHistorical: true,
@@ -1238,6 +1273,7 @@ export default function MenuPage() {
       <ProductModal
         isOpen={isProductModalOpen}
         product={selectedProduct}
+        getAvailability={selectedProduct?.recipeCapacity !== undefined ? getAvailability : undefined}
         loadingDetail={loadingDetail}
         detailError={detailError}
         cartCount={selectedProduct ? cartCountsByProductId[selectedProduct.id] || 0 : 0}
@@ -1294,6 +1330,7 @@ export default function MenuPage() {
           isOpen={isPaymentOpen}
           onClose={() => setIsPaymentOpen(false)}
           orderId={pendingOrder.id}
+          expiresAt={pendingOrder.expiresAt}
           totalAmount={pendingOrder.totalAmount || totalCartPrice}
           pickupMethod={pickupMethod}
           onPickupMethodChange={setPickupMethod}

@@ -20,6 +20,7 @@ export enum OrderStatus {
   READY = 'READY',
   COMPLETED = 'COMPLETED',
   CANCELLED = 'CANCELLED',
+  EXPIRED = 'EXPIRED',
 }
 
 @Entity('orders')
@@ -66,6 +67,12 @@ export class Order {
     default: 'PENDING',
   })
   status: string;
+
+  @Column({name:'ingredient_checkout', type:'boolean', default:false})
+  ingredientCheckout: boolean;
+
+  @Column({name:'expires_at',type:'timestamptz', nullable:true, default:()=>'NULL', update:false})
+  expiresAt: Date | null;
 
   @CreateDateColumn()
   createdAt: Date;

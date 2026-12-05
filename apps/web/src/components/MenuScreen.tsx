@@ -12,6 +12,7 @@ export interface Product {
   imageUrl?: string | null;
   isAvailable: boolean;
   stock?: number;
+  recipeCapacity?: number;
   version?: number;
 }
 
@@ -120,7 +121,7 @@ export function ProductCard({
     !isNaN(stock) &&
     stock >= 0;
   const isMaxInCart =
-    isStockKnown && typeof stock === "number" && cartCount > 0 && cartCount >= stock;
+    product.recipeCapacity === undefined && isStockKnown && typeof stock === "number" && cartCount > 0 && cartCount >= stock;
   const imgSrc = getProductImage(product);
   const numPrice = Number(product.price);
 

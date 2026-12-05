@@ -25,6 +25,7 @@ export interface OrderHistoryDetailItem {
 }
 
 export interface OrderHistoryItem {
+  expiresAt?: string | null;
   id: number;
   orderCode: string | null;
   pickupMethod: string;
@@ -107,7 +108,7 @@ export default function OrderHistory({
     ["PENDING", "PAYMENT_FAILED", "PAID", "PREPARING", "READY"].includes(o.status)
   );
   const completedOrders = orders.filter((o) => o.status === "COMPLETED");
-  const cancelledOrders = orders.filter((o) => o.status === "CANCELLED");
+  const cancelledOrders = orders.filter((o) => ["CANCELLED","EXPIRED"].includes(o.status));
 
   const displayedOrders =
     tab === "processing"
@@ -148,6 +149,8 @@ export default function OrderHistory({
           bg: "bg-red-100",
           text: "text-red-600",
         };
+      case "EXPIRED":
+        return { label: "• Hết hạn thanh toán", bg: "bg-gray-100", text: "text-gray-600" };
       case "CANCELLED":
         return {
           label: "• Đã hủy",
@@ -455,7 +458,7 @@ export default function OrderHistory({
                       )}
 
                       {/* Reorder button */}
-                      {(order.status === "COMPLETED" || order.status === "CANCELLED" || order.status === "PAID") && (
+                      {(order.status === "COMPLETED" || order.status === "CANCELLED" || order.status === "EXPIRED" || order.status === "PAID") && (
                         <button
                           type="button"
                           onClick={() => onReorder(order)}
