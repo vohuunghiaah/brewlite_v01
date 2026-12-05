@@ -1,3 +1,4 @@
+import { QueryFailedError } from 'typeorm';
 import * as crypto from 'crypto';
 import {
   BadRequestException,
@@ -186,6 +187,12 @@ export class PaymentsService {
               return inLockPayment;
             }
 
+            if (order.ingredientCheckout && (await manager.query(
+              'SELECT coalesce(expires_at <= clock_timestamp(),true) AS expired FROM orders WHERE id=$1',[order.id]
+            ))[0].expired) {
+              throw new ConflictException('Đơn đã hết hạn thanh toán.');
+            }
+
             // Kiểm tra xem đơn hàng có giao dịch PENDING hoặc REFUND_PENDING nào khác không (FIX-11 & FIX-21)
             const activePendingPayment = await manager.findOne(Payment, {
               where: [
@@ -241,7 +248,7 @@ export class PaymentsService {
               );
             }
 
-            if (Math.abs(Number(order.totalAmount) - dto.amount) > 0.01) {
+            if (Number(order.totalAmount) !== dto.amount) {
               throw new BadRequestException(
                 `Số tiền thanh toán (${dto.amount}) không khớp với tổng tiền đơn hàng (${order.totalAmount}).`,
               );
@@ -337,7 +344,7 @@ export class PaymentsService {
           where: { id: paymentAttempt.orderId },
           lock: { mode: 'pessimistic_write' },
         });
-        if (order && order.status !== OrderStatus.PAYMENT_FAILED) {
+        if (order && order.status !== OrderStatus.EXPIRED && order.status !== OrderStatus.PAYMENT_FAILED) {
           assertOrderTransition(order.status, OrderStatus.PAYMENT_FAILED, order.id);
           order.status = OrderStatus.PAYMENT_FAILED;
           await manager.save(Order, order);
@@ -411,7 +418,7 @@ export class PaymentsService {
       });
     } catch (err: unknown) {
       // Khi gặp xung đột tồn kho OCC: TX2 đã rollback, thực thi TX3 Compensation (FIX-12 & FIX-16 / BR-REFUND-OCC)
-      if (err instanceof OccCompensationNeededException) {
+      if (err instanceof OccCompensationNeededException || (err instanceof QueryFailedError && err.driverError.code === 'BL003')) {
         const compensationResult = await this.executeTx3Compensation(
           dto.orderId,
           userId,
@@ -457,8 +464,11 @@ export class PaymentsService {
     payment: Payment,
     transactionId: string,
   ): Promise<PaymentProcessResult> {
+    if (order.ingredientCheckout && (order.status === OrderStatus.EXPIRED || order.status === OrderStatus.CANCELLED)) {
+      throw new OccCompensationNeededException('Giữ chỗ đã hết hạn; khoản thu cần được hoàn trả.');
+    }
     assertOrderTransition(order.status, OrderStatus.PAID, order.id);
-    for (const item of order.items) {
+    for (const item of order.ingredientCheckout ? [] : order.items) {
       if (!item.productId) continue;
 
       const product = await manager.findOne(Product, {
@@ -581,8 +591,8 @@ export class PaymentsService {
             where: { id: orderId },
             lock: { mode: 'pessimistic_write' },
           });
-          if (freshOrder && freshOrder.status !== OrderStatus.CANCELLED) {
-            freshOrder.status = OrderStatus.CANCELLED;
+          if (freshOrder && freshOrder.status !== OrderStatus.EXPIRED && freshOrder.status !== OrderStatus.CANCELLED) {
+            freshOrder.status = freshOrder.ingredientCheckout ? OrderStatus.EXPIRED : OrderStatus.CANCELLED;
             finalOrder = await tx4Manager.save(Order, freshOrder);
           }
 
@@ -677,8 +687,8 @@ export class PaymentsService {
             where: { id: payment.orderId },
             lock: { mode: 'pessimistic_write' },
           });
-          if (freshOrder && freshOrder.status !== OrderStatus.CANCELLED) {
-            freshOrder.status = OrderStatus.CANCELLED;
+          if (freshOrder && freshOrder.status !== OrderStatus.EXPIRED && freshOrder.status !== OrderStatus.CANCELLED) {
+            freshOrder.status = freshOrder.ingredientCheckout ? OrderStatus.EXPIRED : OrderStatus.CANCELLED;
             await manager.save(Order, freshOrder);
           }
           payment.status = PaymentStatus.REFUNDED;
@@ -728,7 +738,7 @@ export class PaymentsService {
           where: { id: payment.orderId },
           lock: { mode: 'pessimistic_write' },
         });
-        if (order && order.status !== OrderStatus.PAYMENT_FAILED) {
+        if (order && order.status !== OrderStatus.EXPIRED && order.status !== OrderStatus.PAYMENT_FAILED) {
           assertOrderTransition(order.status, OrderStatus.PAYMENT_FAILED, order.id);
           order.status = OrderStatus.PAYMENT_FAILED;
           await manager.save(Order, order);
@@ -776,7 +786,7 @@ export class PaymentsService {
         );
       });
     } catch (err: unknown) {
-      if (err instanceof OccCompensationNeededException) {
+      if (err instanceof OccCompensationNeededException || (err instanceof QueryFailedError && err.driverError.code === 'BL003')) {
         const compensationResult = await this.executeTx3Compensation(
           payment.orderId,
           userId,

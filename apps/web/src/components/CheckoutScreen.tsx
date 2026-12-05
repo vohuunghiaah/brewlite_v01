@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { X, MapPin, Tablet, AlertCircle, QrCode } from "lucide-react";
 import { formatVND } from "./Header";
 
@@ -7,6 +8,7 @@ interface CheckoutScreenProps {
   isOpen: boolean;
   onClose: () => void;
   orderId: number;
+  expiresAt?: string | null;
   totalAmount: number;
   pickupMethod: "AT_COUNTER" | "AT_TABLE";
   onPickupMethodChange: (val: "AT_COUNTER" | "AT_TABLE") => void;
@@ -26,6 +28,7 @@ export default function CheckoutScreen({
   isOpen,
   onClose,
   orderId,
+  expiresAt,
   totalAmount,
   pickupMethod,
   onPickupMethodChange,
@@ -40,6 +43,13 @@ export default function CheckoutScreen({
   processing,
   paymentError,
 }: CheckoutScreenProps) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!isOpen || !expiresAt) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 250);
+    return () => window.clearInterval(timer);
+  }, [isOpen, expiresAt]);
+  const seconds = expiresAt ? Math.max(0, Math.ceil((Date.parse(expiresAt) - now) / 1000)) : null;
   if (!isOpen) return null;
 
   const paymentOptions: {
@@ -103,7 +113,9 @@ export default function CheckoutScreen({
               Thanh toán đơn #{orderId}
             </h2>
             <p className="text-xs text-[#6B4235] mt-0.5">
-              Hệ thống thanh toán không tiền mặt Cashless BrewLite
+              {seconds === null ? "Thanh toán không tiền mặt" : seconds > 0
+                ? `Thời gian giữ nguyên liệu còn ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`
+                : "Đã hết hạn thanh toán. Vui lòng đặt đơn mới."}
             </p>
           </div>
           <button
@@ -378,7 +390,7 @@ export default function CheckoutScreen({
           <div className="pt-2">
             <button
               type="button"
-              disabled={processing}
+              disabled={processing || seconds === 0}
               onClick={onConfirmPayment}
               className="w-full bg-[#C28D58] hover:bg-[#3D261D] text-white py-3.5 rounded-2xl font-bold text-sm transition-all duration-200 shadow-md active:scale-95 disabled:opacity-50 flex items-center justify-center gap-2"
             >

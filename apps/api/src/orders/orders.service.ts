@@ -3,10 +3,11 @@ import {
   NotFoundException,
   BadRequestException,
   ForbiddenException,
+  ConflictException,
 } from '@nestjs/common';
 
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, DataSource, IsNull, Not } from 'typeorm';
+import { Repository, DataSource, IsNull, Not, QueryFailedError } from 'typeorm';
 
 import { Order } from './entities/order.entity';
 import { OrderItem, ProductSize } from './entities/order-item.entity';
@@ -82,7 +83,7 @@ export class OrdersService {
     return this.dataSource.transaction(
       async (manager) => {
         const orderItems: OrderItem[] = [];
-        const quantityByProduct = new Map<number, number>();
+        const quantityByVariant = new Map<string, number>();
         let totalAmount = 0;
 
         for (const item of createOrderDto.items) {
@@ -106,11 +107,12 @@ export class OrdersService {
             );
           }
 
-          const requested = (quantityByProduct.get(product.id) ?? 0) + item.quantity;
-          if (requested > product.stock) {
+          const variant = JSON.stringify([product.id,item.size ?? ProductSize.SMALL,[...(item.toppings ?? [])].sort()]);
+          const requested = (quantityByVariant.get(variant) ?? 0) + item.quantity;
+          if (requested > product.recipeCapacity) {
             throw new BadRequestException(`Sản phẩm ${product.name} không đủ tồn kho`);
           }
-          quantityByProduct.set(product.id, requested);
+          quantityByVariant.set(variant, requested);
 
           // Xác thực và tính phụ thu kích cỡ (Size)
           const size = item.size ?? ProductSize.SMALL;
@@ -178,6 +180,7 @@ export class OrdersService {
             note: createOrderDto.note,
             totalAmount: totalAmount.toFixed(2),
             status: 'PENDING',
+            ingredientCheckout: true,
             items: orderItems,
           });
 
@@ -185,6 +188,11 @@ export class OrdersService {
           .getRepository(Order)
           .save(order);
       },
-    );
+    ).catch((error: unknown) => {
+      if (error instanceof QueryFailedError && ['BL001','BL002'].includes(error.driverError.code)) {
+        throw new ConflictException(error.driverError.message);
+      }
+      throw error;
+    });
   }
 }

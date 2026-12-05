@@ -1,3 +1,4 @@
+import { stockTestProduct } from './ingredient-test-fixture.mjs';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import * as fs from 'fs';
@@ -95,6 +96,8 @@ async function runAcceptanceTest() {
 
   try {
     // -------------------------------------------------------------
+    const fixtureProductId = Number(queryDb('SELECT min(id) FROM products'));
+    const fixtureIngredientId = stockTestProduct(fixtureProductId, 50, true);
     // Bước 1: Khách truy cập Menu (Figma Screen 01 - Menu Discovery)
     // -------------------------------------------------------------
     console.log('--- BƯỚC 1: Khách truy cập Menu (Figma Screen 01) ---');
@@ -313,8 +316,8 @@ async function runAcceptanceTest() {
     // -------------------------------------------------------------
     console.log('\n--- BƯỚC 8: Thanh toán bằng Mock Gateway ---');
     // Ghi nhận tồn kho của sản phẩm động trước khi thanh toán
-    stockBefore = parseInt(queryDb(`SELECT stock FROM products WHERE id = ${targetProductId};`), 10);
-    versionBefore = parseInt(queryDb(`SELECT version FROM products WHERE id = ${targetProductId};`), 10);
+    stockBefore = parseInt(queryDb(`SELECT on_hand FROM ingredients WHERE id = ${fixtureIngredientId};`), 10);
+    versionBefore = parseInt(queryDb(`SELECT count(*) FROM ingredient_movements WHERE ingredient_id=${fixtureIngredientId} AND order_id IS NOT NULL;`), 10);
     console.log(`📊 Tồn kho sản phẩm #${targetProductId} trước thanh toán: stock = ${stockBefore}, version = ${versionBefore}`);
 
     const submitPayBtn = checkoutModal.locator('button:has-text("Xác nhận thanh toán")').first();
@@ -345,21 +348,21 @@ async function runAcceptanceTest() {
     testResults.push({ step: '9. Xác nhận Order chuyển sang PAID', status: 'PASS' });
 
     // -------------------------------------------------------------
-    // Bước 10: Kiểm tra tồn kho giảm chính xác bằng OCC trong DB thật
+    // Bước 10: Kiểm tra một lần xuất nguyên liệu trong PostgreSQL
     // -------------------------------------------------------------
-    console.log('\n--- BƯỚC 10: Kiểm tra tồn kho giảm chính xác bằng OCC trong DB thật ---');
-    const stockAfter = parseInt(queryDb(`SELECT stock FROM products WHERE id = ${targetProductId};`), 10);
-    const versionAfter = parseInt(queryDb(`SELECT version FROM products WHERE id = ${targetProductId};`), 10);
+    console.log('\n--- BƯỚC 10: Kiểm tra một lần xuất nguyên liệu trong PostgreSQL ---');
+    const stockAfter = parseInt(queryDb(`SELECT on_hand FROM ingredients WHERE id = ${fixtureIngredientId};`), 10);
+    const versionAfter = parseInt(queryDb(`SELECT count(*) FROM ingredient_movements WHERE ingredient_id=${fixtureIngredientId} AND order_id IS NOT NULL;`), 10);
     console.log(`📊 Tồn kho sản phẩm #${targetProductId} sau thanh toán: stock = ${stockAfter}, version = ${versionAfter}`);
 
     if (stockAfter !== stockBefore - orderedQuantity) {
       throw new Error(`Tồn kho trừ sai! Trước: ${stockBefore}, Sau: ${stockAfter}, Kỳ vọng giảm: ${orderedQuantity}`);
     }
     if (versionAfter !== versionBefore + 1) {
-      throw new Error(`Version OCC không tăng đúng 1! Trước: ${versionBefore}, Sau: ${versionAfter}`);
+      throw new Error(`Số bút toán xuất nguyên liệu không tăng đúng 1! Trước: ${versionBefore}, Sau: ${versionAfter}`);
     }
-    console.log(`✔ Tồn kho giảm đúng ${orderedQuantity} ly (${stockBefore} -> ${stockAfter}) và version OCC tăng đúng 1 (${versionBefore} -> ${versionAfter})`);
-    testResults.push({ step: '10. Kiểm tra tồn kho giảm chính xác bằng OCC trong DB thật', status: 'PASS' });
+    console.log(`✔ Tồn kho giảm đúng ${orderedQuantity} ly (${stockBefore} -> ${stockAfter}) và có đúng một bút toán xuất nguyên liệu (${versionBefore} -> ${versionAfter})`);
+    testResults.push({ step: '10. Kiểm tra một lần xuất nguyên liệu trong PostgreSQL', status: 'PASS' });
 
     // -------------------------------------------------------------
     // Bước 11: Hiển thị Vé Chuông Điện Tử (Figma Screen 06)

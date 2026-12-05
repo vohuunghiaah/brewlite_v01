@@ -5,11 +5,13 @@ export const ALLOWED_ORDER_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
   [OrderStatus.PENDING]: [
     OrderStatus.PAID,
     OrderStatus.PAYMENT_FAILED,
+    OrderStatus.EXPIRED,
     OrderStatus.CANCELLED,
   ],
   [OrderStatus.PAYMENT_FAILED]: [
     OrderStatus.PAID,
     OrderStatus.PAYMENT_FAILED,
+    OrderStatus.EXPIRED,
     OrderStatus.CANCELLED,
   ],
   [OrderStatus.PAID]: [
@@ -24,6 +26,7 @@ export const ALLOWED_ORDER_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
   ],
   [OrderStatus.COMPLETED]: [],
   [OrderStatus.CANCELLED]: [],
+  [OrderStatus.EXPIRED]: [],
 };
 
 export function assertOrderTransition(

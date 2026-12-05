@@ -6,6 +6,7 @@ import {
   CreateDateColumn,
   UpdateDateColumn,
   VersionColumn,
+  VirtualColumn,
 } from 'typeorm';
 
 @Entity('products')
@@ -50,6 +51,10 @@ export class Product {
     default: 50,
   })
   stock!: number;
+
+  @VirtualColumn({type:'integer',query:alias =>
+    `SELECT coalesce(max(capacity),0) FROM product_recipe_capacity WHERE product_id=${alias}.id`})
+  recipeCapacity!: number;
 
   @VersionColumn({
     default: 1,
