@@ -28,7 +28,7 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 let fileEnv = {};
 const envCandidate = (process.env.ENV_FILE && existsSync(process.env.ENV_FILE))
   ? process.env.ENV_FILE
-  : (existsSync(path.resolve('.env')) ? path.resolve('.env') : (existsSync(path.join(root, '.env')) ? path.join(root, '.env') : null));
+  : (existsSync(path.resolve('.env.v01.local')) ? path.resolve('.env.v01.local') : (existsSync(path.join(root, '.env.v01.local')) ? path.join(root, '.env.v01.local') : null));
 
 if (envCandidate) {
   try {

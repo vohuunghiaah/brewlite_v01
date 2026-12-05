@@ -94,6 +94,17 @@ jobs:
           POSTGRES_USER: brewlite_v01
           POSTGRES_PASSWORD: v01-test-${{ github.run_id }}-${{ github.run_attempt }}
           POSTGRES_DB: brewlite_v01_test
+      - name: Application bootstrap and graceful shutdown
+        if: matrix.app == 'api'
+        run: npm run test:e2e -- --runInBand
+        env:
+          NODE_ENV: test
+          DATABASE_HOST: localhost
+          DATABASE_PORT: '5432'
+          DATABASE_USER: brewlite_v01
+          DATABASE_PASSWORD: v01-test-${{ github.run_id }}-${{ github.run_attempt }}
+          DATABASE_NAME: brewlite_v01_test
+          JWT_SECRET: v01-isolated-bootstrap-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Mandatory Catalog Sync & Rollback Integration Tests
         if: matrix.app == 'api'
         working-directory: .

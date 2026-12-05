@@ -16,7 +16,7 @@ import { HealthController } from './health.controller';
     // Đọc biến môi trường từ file .env ở thư mục gốc
     ConfigModule.forRoot({
       isGlobal: true,
-      envFilePath: '../../.env',
+      envFilePath: '../../.env.v01.local',
     }),
 
     // Cấu hình kết nối PostgreSQL

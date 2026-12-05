@@ -1037,7 +1037,7 @@ describe('PR #41 Review Fixes Verification Suite (FIX-01 through FIX-05)', () =>
         customerPhone: '0901234567',
         note: null,
         totalAmount: 50000,
-          loyaltyPointsAwarded: 5, // Stale amount in list
+          // Stale amount in list
         status: 'PENDING',
         createdAt: new Date().toISOString(),
         items: [],

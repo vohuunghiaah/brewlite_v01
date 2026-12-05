@@ -50,9 +50,9 @@ const Client = resolvePgClient();
 let envConfig = {};
 const envPaths = [
   process.env.ENV_FILE,
-  path.resolve('.env'),
-  path.join(root, '.env'),
-  path.join(root, 'apps/api/.env'),
+  path.resolve('.env.v01.local'),
+  path.join(root, '.env.v01.local'),
+  path.join(root, 'apps/api/.env.v01.local'),
 ].filter(Boolean);
 
 for (const p of envPaths) {

@@ -2,17 +2,18 @@ import {
   Injectable,
   Logger,
   OnApplicationBootstrap,
-  OnApplicationShutdown,
+  BeforeApplicationShutdown,
 } from '@nestjs/common';
 import { PaymentsService } from './payments.service';
 
 @Injectable()
 export class PaymentsRecoveryWorker
-  implements OnApplicationBootstrap, OnApplicationShutdown
+  implements OnApplicationBootstrap, BeforeApplicationShutdown
 {
   private readonly logger = new Logger(PaymentsRecoveryWorker.name);
   private timer: NodeJS.Timeout | null = null;
-  private isRunning = false;
+  private stopping = false;
+  private activeRun: Promise<{ reconciledCount: number }> | null = null;
 
   constructor(private readonly paymentsService: PaymentsService) {}
 
@@ -33,22 +34,32 @@ export class PaymentsRecoveryWorker
     }
   }
 
-  onApplicationShutdown(): void {
+  async beforeApplicationShutdown(): Promise<void> {
+    this.stopping = true;
     if (this.timer) {
       clearInterval(this.timer);
       this.timer = null;
     }
+    await this.activeRun;
   }
 
   /**
    * Thực thi chu trình đối soát phục hồi giao dịch dở dang (FIX-19)
    */
   async runRecovery(trigger = 'manual'): Promise<{ reconciledCount: number }> {
-    if (this.isRunning) {
+    if (this.stopping || this.activeRun) {
       return { reconciledCount: 0 };
     }
 
-    this.isRunning = true;
+    this.activeRun = this.reconcile(trigger);
+    try {
+      return await this.activeRun;
+    } finally {
+      this.activeRun = null;
+    }
+  }
+
+  private async reconcile(trigger: string): Promise<{ reconciledCount: number }> {
     try {
       const result = await this.paymentsService.reconcilePendingPayments();
       if (result.reconciledCount > 0) {
@@ -62,8 +73,6 @@ export class PaymentsRecoveryWorker
         `Lỗi trong tiến trình recovery worker: ${(err as Error).message}`,
       );
       return { reconciledCount: 0 };
-    } finally {
-      this.isRunning = false;
     }
   }
 }

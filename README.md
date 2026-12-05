@@ -4,10 +4,10 @@
 
 ## Chạy môi trường phát triển
 
-Dùng Node.js 24 và Docker Compose v2. Tạo tệp `.env` riêng cho checkout v01 từ `.env.example`. Đặt mật khẩu mới giống nhau cho `POSTGRES_PASSWORD` và `DATABASE_PASSWORD`. Sinh riêng `JWT_SECRET` và `CATALOG_ADMIN_KEY` bằng `node -p "require('node:crypto').randomBytes(48).toString('hex')"` cho từng giá trị.
+Dùng Node.js 24 và Docker Compose v2. Tạo tệp `.env.v01.local` riêng cho checkout v01 từ `.env.example`. Đặt mật khẩu mới giống nhau cho `POSTGRES_PASSWORD` và `DATABASE_PASSWORD`. Sinh riêng `JWT_SECRET` và `CATALOG_ADMIN_KEY` bằng `node -p "require('node:crypto').randomBytes(48).toString('hex')"` cho từng giá trị.
 
 ```sh
-docker compose up --build -d --wait
+docker compose --env-file .env.v01.local up --build -d --wait
 ```
 
 Mở [thực đơn](http://localhost:23000/menu) hoặc [trạng thái API](http://localhost:23001/health). PostgreSQL phát triển dùng cổng loopback 25432 và volume của dự án Compose `brewlite-v01-local`. API tự áp dụng migration và seed danh mục mẫu ở môi trường phát triển.
