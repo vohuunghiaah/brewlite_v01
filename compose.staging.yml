@@ -1,0 +1,146 @@
+name: brewlite-v01-staging
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    container_name: ${CADDY_CONTAINER:-brewlite-v01-staging-caddy}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:28080:80"
+      - "127.0.0.1:28443:443"
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+      CADDY_HOSTS: ${CADDY_HOSTS:-${DOMAIN:-localhost}}
+      ACME_EMAIL: ${ACME_EMAIL:-ops@example.invalid}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - brewlite-internal
+    depends_on:
+      web:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 128M
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  web:
+    image: ${WEB_IMAGE_REF:-${WEB_IMAGE:-ghcr.io/vohuunghiaah/brewlite_v01-web}:${WEB_IMAGE_TAG:-${IMAGE_TAG:-latest}}}
+    container_name: ${WEB_CONTAINER:-brewlite-v01-staging-web}
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      HOSTNAME: 0.0.0.0
+      NEXT_TELEMETRY_DISABLED: 1
+    networks:
+      - brewlite-internal
+    # No public port exposed; traffic routed strictly through Caddy reverse proxy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/menu').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 512M
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  api:
+    image: ${API_IMAGE_REF:-${API_IMAGE:-ghcr.io/vohuunghiaah/brewlite_v01-api}:${API_IMAGE_TAG:-${IMAGE_TAG:-latest}}}
+    container_name: ${API_CONTAINER:-brewlite-v01-staging-api}
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3001
+      DATABASE_HOST: db
+      DATABASE_PORT: 5432
+      DATABASE_NAME: ${POSTGRES_DB:?Set a separate v01 staging value}
+      DATABASE_USER: ${POSTGRES_USER:?Set a separate v01 staging value}
+      DATABASE_PASSWORD: ${POSTGRES_PASSWORD:?Set a separate v01 staging value}
+      POSTGRES_HOST: db
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB:?Set a separate v01 staging value}
+      POSTGRES_USER: ${POSTGRES_USER:?Set a separate v01 staging value}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a separate v01 staging value}
+      JWT_SECRET: ${JWT_SECRET:?Set a separate v01 staging value}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-1d}
+      FRONTEND_URL: ${FRONTEND_URL:-https://${DOMAIN:-localhost}}
+      CATALOG_ADMIN_KEY: ${CATALOG_ADMIN_KEY:-}
+    networks:
+      - brewlite-internal
+    # No public port exposed; internal access only
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    deploy:
+      resources:
+        limits:
+          cpus: "0.75"
+          memory: 512M
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  db:
+    image: postgres:16-alpine
+    container_name: ${DB_CONTAINER:-brewlite-v01-staging-db}
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?Set a separate v01 staging value}
+      POSTGRES_USER: ${POSTGRES_USER:?Set a separate v01 staging value}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a separate v01 staging value}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - brewlite-internal
+    # No public port exposed; database is strictly internal to brewlite-internal network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 512M
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  postgres_data:
+  caddy_data:
+  caddy_config:
+
+networks:
+  brewlite-internal:
+    driver: bridge
