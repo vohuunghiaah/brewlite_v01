@@ -1,6 +1,6 @@
 # Phase 2 · Nguyên liệu và công thức
 
-**Acceptance Status: PARTIAL.** Sổ kho và phép tính khả năng pha đã có database, API, UI và test. Nhánh checkout áp dụng giữ nguyên liệu khi tạo đơn. Nghiệm thu toàn phase chờ kiểm tra hồi quy độc lập.
+**Acceptance Status: PARTIAL.** Sổ kho và phép tính khả năng pha đã có database, API, UI và test. Nhánh checkout áp dụng giữ nguyên liệu khi tạo đơn. Đã nghiệm thu điều kiện mở bán và giữ kho theo giỏ. Hạng mục quản lý lô và hạn dùng của nguyên liệu dễ hỏng vẫn mở trong backlog.
 
 | Hạng mục | Kết quả kiểm chứng |
 |---|---|
@@ -29,3 +29,7 @@ stateDiagram-v2
 ```
 
 Các ca tích hợp nằm trong ingredient-checkout.postgres.integration.spec.ts. Database thử nghiệm riêng cho phép đặt hạn về trước hoặc sau đồng hồ PostgreSQL. Quy trình chỉ tạo công thức mẫu trong database thử nghiệm. Danh mục 15 món thật cần quản trị nhập công thức và kiểm kê.
+
+[PR checkout #29](https://github.com/vohuunghiaah/brewlite_v01/pull/29) tại `0600e4919900ed80f69cff1f3f2cc3e962321250` đã qua [bốn job CI](https://github.com/vohuunghiaah/brewlite_v01/actions/runs/47568331140). API đạt 142/142, kiểm tra khởi động đạt 1/1, web component đạt 80/80 và Chromium/PostgreSQL đạt 14/14 bước. Gitleaks thành công. Ở database cục bộ trống, 15/15 món có số ly khả dụng bằng 0 sau migration và seed. Qua Chromium, quản trị nhập 1,5 l và lập công thức size S 150 ml. API công khai trả 10 ly size S và 0 ly size L cho cùng món. Không cần dữ liệu khách hàng hoặc định mức thật để thực hiện các phép thử này.
+
+Kiểm tra nguồn đối chiếu đủ 57 Git refs với bản ghi lúc bắt đầu. [Diff của PR](https://github.com/vohuunghiaah/brewlite_v01/pull/29/files) liệt kê toàn bộ tệp thay đổi. Cửa hàng cần công thức và số lượng đã kiểm kê trước khi mở bán.
