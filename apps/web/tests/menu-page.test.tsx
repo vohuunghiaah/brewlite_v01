@@ -122,6 +122,27 @@ describe('MenuPage React Component Tests', () => {
     }) as jest.Mock;
   });
 
+  it('keeps notice and order history identities distinct for one signed-in user', async () => {
+    window.history.replaceState(null, '', '/menu#orders');
+    const errors = jest.spyOn(console, 'error');
+    const fetchMenu = global.fetch;
+    global.fetch = jest.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).endsWith('/account/order-notices')) {
+        return { ok: true, json: async () => [{ id: 17, orderId: 42, reason: 'PAYMENT_WINDOW_ELAPSED' }] } as Response;
+      }
+      if (String(input).endsWith('/account/order-notices/17/read')) {
+        return { ok: true, status: 204 } as Response;
+      }
+      return fetchMenu(input, init);
+    });
+    render(<MenuPage />);
+    const read = await screen.findByRole('button', { name: 'Đánh dấu đã đọc cho đơn #42' });
+    expect(screen.getAllByText('Lịch sử đơn hàng').length).toBeGreaterThan(0);
+    fireEvent.click(read);
+    await waitFor(() => expect(screen.queryAllByRole('button', { name: 'Đánh dấu đã đọc cho đơn #42' })).toHaveLength(0));
+    expect(errors.mock.calls.filter(([message]) => String(message).includes('same key'))).toHaveLength(0);
+  });
+
   afterEach(() => {
     localStorage.clear();
     jest.restoreAllMocks();
