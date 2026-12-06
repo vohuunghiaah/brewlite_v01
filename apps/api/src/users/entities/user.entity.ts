@@ -23,6 +23,9 @@ export class User {
   @Column({ type: 'varchar', length: 12, default: 'CUSTOMER' })
   role!: 'CUSTOMER' | 'STAFF' | 'ADMIN';
 
+  @Column({ name:'session_version', type:'integer', default:0 })
+  sessionVersion!: number;
+
   @CreateDateColumn()
   createdAt: Date;
 }

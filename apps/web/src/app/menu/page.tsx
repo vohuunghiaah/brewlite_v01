@@ -28,6 +28,7 @@ import CartDrawer from "../../components/CartDrawer";
 import AuthModal from "../../components/AuthModal";
 import CheckoutScreen from "../../components/CheckoutScreen";
 import OrderConfirmation from "../../components/OrderConfirmation";
+import CustomerProfile from "../../components/CustomerProfile";
 import OrderExpiryNotices from "../../components/OrderExpiryNotices";
 import OrderHistory, { OrderHistoryItem } from "../../components/OrderHistory";
 import InventoryPanel from "../../components/InventoryPanel";
@@ -866,6 +867,21 @@ export default function MenuPage() {
     }
   }, [authToken, activeNav, fetchOrders]);
 
+  async function cancelUnpaidOrder(id: number) {
+    const response=await fetch(API_URL+"/orders/"+id+"/cancel", {
+      method:"POST",headers:{Authorization:"Bearer "+authToken},cache:"no-store",
+    });
+    const result=await response.json();
+    if (!response.ok) throw new Error(result.message || "Chưa hủy được đơn.");
+    if (authController.getState().token!==authToken) return;
+    if (pendingOrder?.id===id) {
+      if (user) forgetCheckout(user.id);
+      setPendingOrder(null); setIsPaymentOpen(false);
+    }
+    showToast(result.status==="EXPIRED" ? "Đơn đã hết hạn thanh toán." : "Đã hủy đơn và trả nguyên liệu về kho.","info");
+    await fetchOrders();
+  }
+
   async function handleReorder(order: OrderHistoryItem) {
     if (!order.items || order.items.length === 0) return;
 
@@ -1361,6 +1377,7 @@ export default function MenuPage() {
             onRetry={fetchOrders}
             isAuthenticated={!!authToken}
             onOpenLogin={() => openAuthModal("login")}
+            onCancel={cancelUnpaidOrder}
             onReorder={handleReorder}
             onViewConfirmationTicket={openOrderTicket}
             onPayOrder={(order) => void handlePayHistoricalOrder(order.id)}
@@ -1386,6 +1403,7 @@ export default function MenuPage() {
             onNavigateToHistory={() => navigate("orders")}
           />
         )}
+        {activeNav === "account" && user && authToken && <CustomerProfile key={user.id} token={authToken} />}
         {activeNav === "account" && user?.role === "ADMIN" && authToken && (
           <InventoryPanel key={user.id} token={authToken} />
         )}

@@ -58,7 +58,7 @@ export class AuthService {
   async login({ email, password }: CredentialsDto) {
     const user = await this.users.findOne({
       where: { email },
-      select: { id: true, email: true, createdAt: true, role: true, passwordHash: true },
+      select: { id: true, email: true, createdAt: true, role: true, sessionVersion: true, passwordHash: true },
     });
 
     const matches = await compare(password, user?.passwordHash ?? DUMMY_HASH);
@@ -67,15 +67,15 @@ export class AuthService {
     }
 
     return {
-      accessToken: await this.jwt.signAsync({ sub: String(user.id) }),
+      accessToken: await this.jwt.signAsync({ sub: String(user.id), ver: user.sessionVersion ?? 0 }),
       tokenType: 'Bearer' as const,
       user: publicUser(user),
     };
   }
 
-  async findAccount(id: number) {
+  async findAccount(id: number, sessionVersion = 0) {
     const user = await this.users.findOneBy({ id });
-    if (!user) {
+    if (!user || (user.sessionVersion ?? 0) !== sessionVersion) {
       throw new UnauthorizedException();
     }
     return publicUser(user);
