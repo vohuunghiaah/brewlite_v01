@@ -69,5 +69,11 @@ try {
   assert.ok(updated.history.every(row=>row.actor_id===admin.user.id));
   const found=await (await call('GET',path+'?role=STAFF&q='+encodeURIComponent('ĐẶNG THẢO'),admin)).json();
   assert.ok(found.accounts.some(a=>a.id===id));assert.ok(found.accounts.every(a=>a.role==='STAFF'));
+  const shortcuts=page.getByRole('navigation',{name:'Lối tắt quản trị'});
+  await shortcuts.getByRole('link',{name:'Doanh thu và ưu đãi'}).click();
+  assert.equal(new URL(page.url()).hash,'#sales');
+  await shortcuts.getByRole('link',{name:'Kho và công thức'}).click();
+  await page.getByRole('heading',{name:'Kho nguyên liệu',exact:true}).waitFor();
+  assert.equal(new URL(page.url()).hash,'#inventory');
   console.log('Directory PASS: restricted search, 25+1 disjoint pages, contact update visible to owner, live role change, conflicts and actor history.');
 } finally {await browser?.close();await db.end();}

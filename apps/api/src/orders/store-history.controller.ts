@@ -43,7 +43,7 @@ export class StoreHistoryController {
   @Get('orders')
   @Header('Cache-Control','private, no-store')
   async orders(@Query() filters:OrderFilters) {
-    const rows=await this.db.query(`SELECT id,"orderCode","customerName",status,"totalAmount","createdAt"
+    const rows=await this.db.query(`SELECT id,"orderCode","customerName",status,"totalAmount","createdAt" AT TIME ZONE 'UTC' AS "createdAt"
       FROM orders WHERE ($1::int IS NULL OR id<$1) AND ($2::text IS NULL OR status=$2)
       AND ($3='' OR id::text=$3 OR lower("orderCode")=lower($3)
         OR strpos(lower("customerName" COLLATE "vi-x-icu"),lower($3 COLLATE "vi-x-icu"))>0)
@@ -56,7 +56,7 @@ export class StoreHistoryController {
   async order(@Param('id',ParseIntPipe) id:number) {
     if (id<1 || id>2147483647) throw new NotFoundException();
     return this.db.transaction('REPEATABLE READ',async tx=>{
-      const [order]=await tx.query(`SELECT o.id,o."orderCode",o."customerName",o.status,o."createdAt",o."pickupMethod",o."tableNumber",
+      const [order]=await tx.query(`SELECT o.id,o."orderCode",o."customerName",o.status,o."createdAt" AT TIME ZONE 'UTC' AS "createdAt",o."pickupMethod",o."tableNumber",
         o."totalAmount",o.discount_amount AS discount,o.refunded_amount AS refunded,c.reason AS "cancelReason",
         (o.ingredient_checkout AND o.status IN ('PENDING','PAYMENT_FAILED') AND o.expires_at>clock_timestamp() AND NOT EXISTS
           (SELECT FROM payments p WHERE p."orderId"=o.id AND p.status IN ('PENDING','SUCCESS','REFUND_PENDING'))) AS "canCancel"

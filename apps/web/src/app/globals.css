@@ -140,3 +140,6 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+#stock-title { scroll-margin-top: 9rem; }
+.store-admin summary { min-height: 44px; padding-block: 0.625rem; }

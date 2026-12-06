@@ -44,6 +44,9 @@ try {
   const queue=await (await api('/store/queue?after='+(order.id-1),staff.accessToken)).json();
   const ticket=queue.orders.find(item=>item.id===order.id);
   assert.ok(ticket && !('pickupCode' in ticket) && !('customerPhone' in ticket));
+  const [timing]=await rows('SELECT expires_at FROM orders WHERE id=$1',[order.id]);
+  assert.equal(Date.parse(timing.expires_at.toISOString())-Date.parse(ticket.createdAt),600000,
+    'Queue timestamp must preserve the UTC instant even when Node uses a non-UTC timezone');
   const alert=(await (await api('/store/stock-alerts',staff.accessToken)).json()).find(row=>row.id===ing.id);
   assert.equal(alert.available,'8.000'); assert.ok(!('unit_cost' in alert));
   assert.equal((await action(buyer.accessToken,'ACCEPT')).status,403);
@@ -81,6 +84,14 @@ try {
   }
   await card.getByRole('button',{name:'Báo sự cố'}).click();
   await card.getByLabel('Nội dung sự cố').fill('Kiểm tra lại ghi chú tại quầy');
+  assert.equal(await page.getByRole('navigation',{name:'Lối tắt quản trị'}).count(),0);
+  const filters=page.getByRole('group',{name:'Trạng thái trên trang này'});
+  await filters.getByRole('button',{name:/Chờ giao/}).click();
+  await card.waitFor({state:'hidden'});
+  await filters.getByRole('button',{name:/Chờ pha/}).click();
+  assert.equal(await card.getByLabel('Nội dung sự cố').inputValue(),'Kiểm tra lại ghi chú tại quầy');
+  await filters.getByRole('button',{name:/Tất cả/}).click();
+  if (process.env.SCREENSHOT_DIR) await page.screenshot({path:process.env.SCREENSHOT_DIR+'/staff-overview-tablet.png'});
   await card.getByRole('button',{name:'Ghi sự cố'}).click();
   await card.getByText('Đã ghi sự cố.').waitFor();
   await card.getByText(/Sự cố gần nhất/).waitFor();
@@ -106,6 +117,10 @@ try {
     ['ACCEPT','INCIDENT','START','READY','PICKUP_REJECTED','HANDOVER']);
   assert.equal((await role(admin.accessToken,staff.user.email,'CUSTOMER')).status,200);
   assert.equal((await api('/store/queue',staff.accessToken)).status,403);
+  await page.bringToFront();
+  await page.reload();
+  await page.getByRole('alert').filter({hasText:'không còn quyền'}).waitFor();
+  assert.equal(await page.getByRole('article').count(),0);
   assert.equal((await rows('SELECT count(*)::int AS n FROM account_role_history WHERE subject_id=$1',[staff.user.id]))[0].n,2);
   console.log('Store operations passed: live role changes, private pickup code, concurrent acceptance, incident, tablet preparation and verified handover.');
 } finally { await browser?.close(); await db.end(); }

@@ -1274,7 +1274,7 @@ export default function MenuPage() {
         setActiveNav("orders");
         setIsCartOpen(false);
       }
-      else if (hash === "#account") setActiveNav("account");
+      else if (hash === "#account" || hash === "#inventory") setActiveNav("account");
       else if (hash === "#menu") setActiveNav("menu");
       else if (hash === "#top") {
         if (typeof window !== "undefined") {
@@ -1307,7 +1307,13 @@ export default function MenuPage() {
     }
   }, []);
 
-  // Filter products by search and category
+  // The inventory shortcut waits for the authenticated account screen to mount.
+  useEffect(() => {
+    if (activeNav === "account" && user?.role === "ADMIN" && window.location.hash === "#inventory") {
+      document.getElementById("stock-title")?.scrollIntoView?.({block:"start"});
+    }
+  }, [activeNav, user?.role]);
+
   const filteredProducts = useMemo(() => {
     const q = search.trim().toLowerCase();
     return products.filter((p) => {
@@ -1416,7 +1422,7 @@ export default function MenuPage() {
         )}
         {activeNav === "account" && user && authToken && <CustomerProfile key={user.id} token={authToken} />}
         {activeNav === "account" && user?.role === "ADMIN" && authToken && (
-          <InventoryPanel key={user.id} token={authToken} />
+          <InventoryPanel key={`inventory-${user.id}`} token={authToken} />
         )}
       </main>
 
