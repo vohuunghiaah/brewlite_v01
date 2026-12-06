@@ -7,12 +7,13 @@ import {
 } from '@nestjs/common';
 
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, DataSource, IsNull, Not, QueryFailedError } from 'typeorm';
+import { Repository, DataSource, EntityManager, IsNull, Not, QueryFailedError } from 'typeorm';
 
 import { Order } from './entities/order.entity';
 import { OrderItem, ProductSize } from './entities/order-item.entity';
 import { Product } from '../products/entities/product.entity';
 
+import { submitCheckout } from './order-checkout';
 import { normalizeCartLine } from '../cart/cart.service';
 import { CreateOrderDto } from './dto/create-order.dto';
 
@@ -80,140 +81,155 @@ export class OrdersService {
   }
 
   // Tạo đơn hàng (UC-04 PENDING Order Creation with User Ownership)
-  async create(createOrderDto: CreateOrderDto, userId: number) {
-    return this.dataSource.transaction(
-      async (manager) => {
-        if (createOrderDto.cartRevision !== undefined) {
-          const [cart] = await manager.query('SELECT revision FROM carts WHERE user_id=$1 FOR UPDATE',[userId]);
-          if (!cart || cart.revision !== createOrderDto.cartRevision) throw new ConflictException('Giỏ hàng đã thay đổi. Hãy tải lại giỏ.');
-          const saved: {line_key:string;quantity:number;base_price:string;price:string}[] = await manager.query(
-            'SELECT c.line_key,c.quantity,c.base_price,p.price FROM cart_items c JOIN products p ON p.id=c.product_id WHERE c.user_id=$1 ORDER BY p.id FOR SHARE OF p',[userId]);
-          const remaining = new Map(saved.map(row => [row.line_key,row]));
-          for (const line of createOrderDto.items) {
-            const {key} = normalizeCartLine({productId:line.productId,size:line.size ?? ProductSize.SMALL,
-              toppings:line.toppings ?? [],note:line.note ?? '',quantity:line.quantity});
-            const row = remaining.get(key);
-            if (!row || row.quantity !== line.quantity || row.price !== row.base_price) {
-              throw new ConflictException('Nội dung hoặc giá trong giỏ đã đổi. Hãy cập nhật giỏ trước khi thanh toán.');
-            }
-            remaining.delete(key);
-          }
-          if (remaining.size) throw new ConflictException('Đơn phải khớp các dòng trong giỏ đã chọn.');
-        }
-        const orderItems: OrderItem[] = [];
-        const quantityByVariant = new Map<string, number>();
-        let totalAmount = 0;
+  async resumeCheckout(key:string,userId:number) {
+    const [row] = await this.dataSource.query(`SELECT s.order_id AS id,o.status,o.expires_at AS "expiresAt",o."totalAmount",
+      s.response->'items' AS items,
+      (o.status IN ('PENDING','PAYMENT_FAILED') AND o.expires_at>clock_timestamp()) AS payable
+      FROM order_checkout_keys k JOIN checkout_sessions s ON s.id=k.session_id AND s.user_id=k.user_id
+      JOIN orders o ON o.id=s.order_id WHERE k.user_id=$1 AND k.request_key=$2`,[userId,key]);
+    if (!row) throw new NotFoundException('Chưa có đơn đã ghi nhận cho lần checkout này.');
+    return row;
+  }
 
-        for (const item of createOrderDto.items) {
-          const product = await manager
-            .getRepository(Product)
-            .findOne({
-              where: {
-                id: item.productId,
-              },
-            });
-
-          if (!product) {
-            throw new NotFoundException(
-              `Không tìm thấy sản phẩm ID ${item.productId}`,
-            );
-          }
-
-          if (!product.isAvailable) {
-            throw new BadRequestException(
-              `Sản phẩm ${product.name} hiện không có sẵn`,
-            );
-          }
-
-          const variant = JSON.stringify([product.id,item.size ?? ProductSize.SMALL,[...(item.toppings ?? [])].sort()]);
-          const requested = (quantityByVariant.get(variant) ?? 0) + item.quantity;
-          if (requested > product.recipeCapacity) {
-            throw new BadRequestException(`Sản phẩm ${product.name} không đủ tồn kho`);
-          }
-          quantityByVariant.set(variant, requested);
-
-          // Xác thực và tính phụ thu kích cỡ (Size)
-          const size = item.size ?? ProductSize.SMALL;
-          if (!Object.values(ProductSize).includes(size)) {
-            throw new BadRequestException(
-              `Kích cỡ '${size}' không hợp lệ. Cho phép: SMALL, MEDIUM, LARGE`,
-            );
-          }
-          const sizeModifier = SIZE_PRICE_MODIFIERS[size] ?? 0;
-
-          // Xác thực và tính phụ thu topping
-          const toppings = Array.isArray(item.toppings) ? item.toppings : [];
-          const uniqueToppings = new Set(toppings);
-          if (uniqueToppings.size !== toppings.length) {
-            throw new BadRequestException(
-              'Danh sách topping không được chứa các phần tử trùng lặp',
-            );
-          }
-
-          let toppingsTotal = 0;
-          for (const top of toppings) {
-            if (!Object.prototype.hasOwnProperty.call(TOPPING_PRICES, top)) {
-              throw new BadRequestException(
-                `Topping '${top}' không hợp lệ hoặc không có trong thực đơn`,
-              );
-            }
-            toppingsTotal += TOPPING_PRICES[top];
-          }
-
-          const basePrice = Number(product.price);
-          if (!Number.isFinite(basePrice) || basePrice < 0) {
-            throw new BadRequestException(
-              'Giá sản phẩm không hợp lệ',
-            );
-          }
-
-          // Đơn giá được tính toán độc lập tại Backend (không phụ thuộc giá client)
-          const unitPrice = Math.max(0, basePrice + sizeModifier + toppingsTotal);
-          const subtotal = unitPrice * item.quantity;
-
-          totalAmount += subtotal;
-
-          const orderItem = manager
-            .getRepository(OrderItem)
-            .create({
-              productName: product.name,
-              size,
-              toppings,
-              note: item.note?.trim() || null,
-              quantity: item.quantity,
-              unitPrice: unitPrice.toFixed(2),
-              subtotal: subtotal.toFixed(2),
-              product,
-            });
-
-          orderItems.push(orderItem);
-        }
-
-        const order = manager
-          .getRepository(Order)
-          .create({
-            userId,
-            customerName: createOrderDto.customerName,
-            customerPhone: createOrderDto.customerPhone,
-            note: createOrderDto.note,
-            totalAmount: totalAmount.toFixed(2),
-            status: 'PENDING',
-            ingredientCheckout: true,
-            items: orderItems,
-          });
-
-        const saved = await manager.getRepository(Order).save(order);
-        if (createOrderDto.cartRevision !== undefined) {
-          await manager.query(`INSERT INTO order_cart_lines(order_id,line_id,units_end,quantity)
-            SELECT $1,id,units_added,quantity FROM cart_items WHERE user_id=$2`,[saved.id,userId]);
-        }
-        return saved;
-      },
-    ).catch((error: unknown) => {
+  async create(createOrderDto: CreateOrderDto, userId: number, key?:string) {
+    return this.dataSource.transaction(tx => {
+      const create=()=>this.createWithinTransaction(tx,createOrderDto,userId);
+      return key ? submitCheckout(tx,userId,key,createOrderDto,create) : create();
+    }).catch((error: unknown) => {
       if (error instanceof QueryFailedError && ['BL001','BL002'].includes(error.driverError.code)) {
         throw new ConflictException(error.driverError.message);
       }
       throw error;
     });
+  }
+
+  private async createWithinTransaction(manager:EntityManager,createOrderDto:CreateOrderDto,userId:number) {
+    if (createOrderDto.cartRevision !== undefined) {
+      const [cart] = await manager.query('SELECT revision FROM carts WHERE user_id=$1 FOR UPDATE',[userId]);
+      if (!cart || cart.revision !== createOrderDto.cartRevision) throw new ConflictException('Giỏ hàng đã thay đổi. Hãy tải lại giỏ.');
+      const saved: {line_key:string;quantity:number;base_price:string;price:string}[] = await manager.query(
+        'SELECT c.line_key,c.quantity,c.base_price,p.price FROM cart_items c JOIN products p ON p.id=c.product_id WHERE c.user_id=$1 ORDER BY p.id FOR SHARE OF p',[userId]);
+      const remaining = new Map(saved.map(row => [row.line_key,row]));
+      for (const line of createOrderDto.items) {
+        const {key} = normalizeCartLine({productId:line.productId,size:line.size ?? ProductSize.SMALL,
+          toppings:line.toppings ?? [],note:line.note ?? '',quantity:line.quantity});
+        const row = remaining.get(key);
+        if (!row || row.quantity !== line.quantity || row.price !== row.base_price) {
+          throw new ConflictException('Nội dung hoặc giá trong giỏ đã đổi. Hãy cập nhật giỏ trước khi thanh toán.');
+        }
+        remaining.delete(key);
+      }
+      if (remaining.size) throw new ConflictException('Đơn phải khớp các dòng trong giỏ đã chọn.');
+    }
+    const orderItems: OrderItem[] = [];
+    const quantityByVariant = new Map<string, number>();
+    let totalCents = 0;
+
+    for (const item of createOrderDto.items) {
+      const product = await manager
+        .getRepository(Product)
+        .findOne({
+          where: {
+            id: item.productId,
+          },
+        });
+
+      if (!product) {
+        throw new NotFoundException(
+          `Không tìm thấy sản phẩm ID ${item.productId}`,
+        );
+      }
+
+      if (!product.isAvailable) {
+        throw new BadRequestException(
+          `Sản phẩm ${product.name} hiện không có sẵn`,
+        );
+      }
+
+      const variant = JSON.stringify([product.id,item.size ?? ProductSize.SMALL,[...(item.toppings ?? [])].sort()]);
+      const requested = (quantityByVariant.get(variant) ?? 0) + item.quantity;
+      if (requested > product.recipeCapacity) {
+        throw new BadRequestException(`Sản phẩm ${product.name} không đủ tồn kho`);
+      }
+      quantityByVariant.set(variant, requested);
+
+      // Xác thực và tính phụ thu kích cỡ (Size)
+      const size = item.size ?? ProductSize.SMALL;
+      if (!Object.values(ProductSize).includes(size)) {
+        throw new BadRequestException(
+          `Kích cỡ '${size}' không hợp lệ. Cho phép: SMALL, MEDIUM, LARGE`,
+        );
+      }
+      const sizeModifier = SIZE_PRICE_MODIFIERS[size] ?? 0;
+
+      // Xác thực và tính phụ thu topping
+      const toppings = Array.isArray(item.toppings) ? item.toppings : [];
+      const uniqueToppings = new Set(toppings);
+      if (uniqueToppings.size !== toppings.length) {
+        throw new BadRequestException(
+          'Danh sách topping không được chứa các phần tử trùng lặp',
+        );
+      }
+
+      let toppingsTotal = 0;
+      for (const top of toppings) {
+        if (!Object.prototype.hasOwnProperty.call(TOPPING_PRICES, top)) {
+          throw new BadRequestException(
+            `Topping '${top}' không hợp lệ hoặc không có trong thực đơn`,
+          );
+        }
+        toppingsTotal += TOPPING_PRICES[top];
+      }
+
+      const basePrice = Number(product.price);
+      if (!Number.isFinite(basePrice) || basePrice < 0) {
+        throw new BadRequestException(
+          'Giá sản phẩm không hợp lệ',
+        );
+      }
+
+      // Đơn giá được tính toán độc lập tại Backend (không phụ thuộc giá client)
+      const unitCents = Math.round(basePrice * 100) + (sizeModifier + toppingsTotal) * 100;
+      const subtotalCents = unitCents * item.quantity;
+      totalCents += subtotalCents;
+      if (!Number.isSafeInteger(totalCents) || totalCents > 999999999999) {
+        throw new BadRequestException('Tổng tiền đơn vượt giới hạn cho phép.');
+      }
+
+      const orderItem = manager
+        .getRepository(OrderItem)
+        .create({
+          productName: product.name,
+          size,
+          toppings,
+          note: item.note?.trim() || null,
+          quantity: item.quantity,
+          unitPrice: (unitCents/100).toFixed(2),
+          subtotal: (subtotalCents/100).toFixed(2),
+          product,
+        });
+
+      orderItems.push(orderItem);
+    }
+
+    const order = manager
+      .getRepository(Order)
+      .create({
+        userId,
+        customerName: createOrderDto.customerName,
+        customerPhone: createOrderDto.customerPhone,
+        note: createOrderDto.note,
+        totalAmount: (totalCents/100).toFixed(2),
+        status: 'PENDING',
+        ingredientCheckout: true,
+        items: orderItems,
+      });
+
+    const saved = await manager.getRepository(Order).save(order);
+    if (createOrderDto.cartRevision !== undefined) {
+      await manager.query(`INSERT INTO order_cart_lines(order_id,line_id,units_end,quantity)
+        SELECT $1,id,units_added,quantity FROM cart_items WHERE user_id=$2`,[saved.id,userId]);
+    }
+    return saved;
   }
 }

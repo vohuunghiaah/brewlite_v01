@@ -351,6 +351,10 @@
               {
                 "key": "Authorization",
                 "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{checkoutKey}}"
               }
             ],
             "body": {
@@ -370,6 +374,14 @@
                   "});"
                 ]
               }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "if (!pm.environment.get('checkoutKey')) pm.environment.set('checkoutKey', pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
             }
           ]
         },
@@ -386,6 +398,10 @@
               {
                 "key": "Authorization",
                 "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{checkoutKey}}"
               }
             ],
             "body": {
@@ -405,6 +421,14 @@
                   "});"
                 ]
               }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "if (!pm.environment.get('checkoutKey')) pm.environment.set('checkoutKey', pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
             }
           ]
         },
@@ -421,6 +445,10 @@
               {
                 "key": "Authorization",
                 "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{checkoutKey}}"
               }
             ],
             "body": {
@@ -441,6 +469,14 @@
                   "  pm.environment.set('orderId', d.id);",
                   "  pm.environment.set('amount', Number(d.totalAmount));",
                   "});"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "if (!pm.environment.get('checkoutKey')) pm.environment.set('checkoutKey', pm.variables.replaceIn('{{$guid}}'));"
                 ]
               }
             }
@@ -1335,6 +1371,24 @@
               "mode": "raw",
               "raw": "{\"revision\":{{cartRevision}},\"requestId\":\"{{$guid}}\",\"items\":[{\"productId\":{{productId}},\"size\":\"SMALL\",\"toppings\":[],\"note\":\"\",\"quantity\":1}]}"
             }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Khôi phục checkout",
+      "item": [
+        {
+          "name": "Đọc trạng thái lần đặt hàng",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/orders/checkouts/{{checkoutKey}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ]
           }
         }
       ]

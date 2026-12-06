@@ -1,5 +1,5 @@
 import {
-  IsInt, Min, Max,
+  IsInt, Min, Max, IsUUID, ArrayMaxSize,
   IsString,
   IsNotEmpty,
   IsOptional,
@@ -13,6 +13,9 @@ import { Type } from 'class-transformer';
 import { CreateOrderItemDto } from './create-order-item.dto';
 
 export class CreateOrderDto {
+  @IsOptional() @IsUUID('4')
+  checkoutSessionId?: string;
+
   @IsOptional() @IsInt() @Min(0) @Max(2147483647)
   cartRevision?: number;
 
@@ -31,7 +34,7 @@ export class CreateOrderDto {
   note?: string;
 
   @IsArray()
-  @ArrayMinSize(1)
+  @ArrayMinSize(1) @ArrayMaxSize(100)
   @ValidateNested({ each: true })
   @Type(() => CreateOrderItemDto)
   items: CreateOrderItemDto[];
