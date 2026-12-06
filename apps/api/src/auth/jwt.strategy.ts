@@ -39,6 +39,8 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       throw new UnauthorizedException();
     }
 
-    return this.auth.findAccount(id);
+    const version = 'ver' in payload ? payload.ver : 0;
+    if (typeof version !== 'number' || !Number.isSafeInteger(version) || version < 0) throw new UnauthorizedException();
+    return this.auth.findAccount(id, version);
   }
 }
