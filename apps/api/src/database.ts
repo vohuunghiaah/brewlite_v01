@@ -14,6 +14,8 @@ import { AccountCarts1796515500000 } from './migrations/1796515500000-account-ca
 
 import { OrderCheckouts1796515600000 } from './migrations/1796515600000-order-checkouts';
 
+import { OrderLifecycle1796515700000 } from './migrations/1796515700000-order-lifecycle';
+
 export const migrations = [
   CreateOrderCatalog1731888000000,
   AddCustomizationAndNoteToOrderItems1731974400000,
@@ -24,6 +26,7 @@ export const migrations = [
   ReserveIngredients1796515400000,
   AccountCarts1796515500000,
   OrderCheckouts1796515600000,
+  OrderLifecycle1796515700000,
 ];
 
 export function databaseOptions(): DataSourceOptions {

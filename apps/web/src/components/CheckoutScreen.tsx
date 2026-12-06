@@ -9,6 +9,7 @@ interface CheckoutScreenProps {
   onClose: () => void;
   orderId: number;
   expiresAt?: string | null;
+  displayDeadline?: number;
   totalAmount: number;
   pickupMethod: "AT_COUNTER" | "AT_TABLE";
   onPickupMethodChange: (val: "AT_COUNTER" | "AT_TABLE") => void;
@@ -29,6 +30,7 @@ export default function CheckoutScreen({
   onClose,
   orderId,
   expiresAt,
+  displayDeadline,
   totalAmount,
   pickupMethod,
   onPickupMethodChange,
@@ -43,13 +45,15 @@ export default function CheckoutScreen({
   processing,
   paymentError,
 }: CheckoutScreenProps) {
-  const [now, setNow] = useState(() => Date.now());
+  const [clock, setClock] = useState(() => ({ wall: Date.now(), elapsed: performance.now() }));
   useEffect(() => {
     if (!isOpen || !expiresAt) return;
-    const timer = window.setInterval(() => setNow(Date.now()), 250);
+    const timer = window.setInterval(() => setClock({ wall: Date.now(), elapsed: performance.now() }), 250);
     return () => window.clearInterval(timer);
   }, [isOpen, expiresAt]);
-  const seconds = expiresAt ? Math.max(0, Math.ceil((Date.parse(expiresAt) - now) / 1000)) : null;
+  const remaining = displayDeadline !== undefined ? displayDeadline - clock.elapsed
+    : expiresAt ? Date.parse(expiresAt) - clock.wall : null;
+  const seconds = remaining === null ? null : Math.max(0, Math.ceil(remaining / 1000));
   if (!isOpen) return null;
 
   const paymentOptions: {

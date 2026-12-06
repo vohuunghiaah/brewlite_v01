@@ -77,13 +77,20 @@ export class OrdersService {
       );
     }
 
+    if (order.ingredientCheckout) {
+      const [window] = await this.dataSource.query(`SELECT expires_at AS "expiresAt", statement_timestamp() AS "serverTime",
+        status, (status IN ('PENDING','PAYMENT_FAILED') AND expires_at > statement_timestamp()) AS payable
+        FROM orders WHERE id=$1 AND "userId"=$2`, [id, userId]);
+      if (!window) throw new NotFoundException();
+      return Object.assign(order, window);
+    }
     return order;
   }
 
   // Tạo đơn hàng (UC-04 PENDING Order Creation with User Ownership)
   async resumeCheckout(key:string,userId:number) {
     const [row] = await this.dataSource.query(`SELECT s.order_id AS id,o.status,o.expires_at AS "expiresAt",o."totalAmount",
-      s.response->'items' AS items,
+      s.response->'items' AS items, statement_timestamp() AS "serverTime",
       (o.status IN ('PENDING','PAYMENT_FAILED') AND o.expires_at>clock_timestamp()) AS payable
       FROM order_checkout_keys k JOIN checkout_sessions s ON s.id=k.session_id AND s.user_id=k.user_id
       JOIN orders o ON o.id=s.order_id WHERE k.user_id=$1 AND k.request_key=$2`,[userId,key]);

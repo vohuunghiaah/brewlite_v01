@@ -130,6 +130,48 @@ describe('ingredient-backed checkout on PostgreSQL', () => {
     expect(await db.query('SELECT delta FROM ingredient_movements WHERE order_id=$1',[order.id])).toEqual([{delta:'-20.000'}]);
   });
 
+  it('rolls back invalid transitions and preserves the fulfilment timeline after payment', async () => {
+    const id = await product(), milk = await ingredient(10);
+    await publish(id,[{ingredientId:milk,quantity:'4'}]);
+    const order = await buy([line(id)]);
+    const transition = (status:string) => db.query('UPDATE orders SET status=$1 WHERE id=$2',[status,order.id]);
+    for (const status of ['READY','EXPIRED']) {
+      await expect(transition(status)).rejects.toMatchObject({driverError:{code:'BL004'}});
+    }
+    expect(await balance(milk)).toEqual([{on_hand:'10.000',reserved:'4.000'}]);
+    for (const status of ['PAYMENT_FAILED','PAID','PREPARING','READY','COMPLETED','COMPLETED']) await transition(status);
+    await expect(transition('CANCELLED')).rejects.toMatchObject({driverError:{code:'BL004'}});
+    expect(await balance(milk)).toEqual([{on_hand:'6.000',reserved:'0.000'}]);
+    const events = await db.query('SELECT status FROM order_status_history WHERE order_id=$1 ORDER BY id',[order.id]);
+    expect(events.map((event:{status:string}) => event.status)).toEqual(['PENDING','PAYMENT_FAILED','PAID','PREPARING','READY','COMPLETED']);
+  });
+
+  it('arbitrates a payment holding the row lock when the expiry worker scans the same order', async () => {
+    const id = await product(), milk = await ingredient(20);
+    await publish(id,[{ingredientId:milk,quantity:'6'}]);
+    const order = await buy([line(id)]);
+    // Make the committed deadline overdue so the expiry worker will encounter this row.
+    await db.query("UPDATE orders SET expires_at=clock_timestamp()-interval '1 second' WHERE id=$1",[order.id]);
+    const payment = db.createQueryRunner();
+    await payment.connect();
+    await payment.startTransaction();
+    try {
+      // Inside the payment transaction, place the database clock one second before the deadline.
+      await payment.query("UPDATE orders SET expires_at=clock_timestamp()+interval '1 second' WHERE id=$1",[order.id]);
+      await payment.query("UPDATE orders SET status='PAID' WHERE id=$1",[order.id]);
+      await new OrderExpiryWorker(db).expireBatch();
+      await payment.commitTransaction();
+    } finally {
+      if (payment.isTransactionActive) await payment.rollbackTransaction();
+      await payment.release();
+    }
+    await new OrderExpiryWorker(db).expireBatch();
+    expect(await balance(milk)).toEqual([{on_hand:'14.000',reserved:'0.000'}]);
+    expect(await db.query('SELECT state FROM order_ingredient_reservations WHERE order_id=$1',[order.id])).toEqual([{state:'CONSUMED'}]);
+    expect(await db.query('SELECT reason FROM order_status_history WHERE order_id=$1 ORDER BY id',[order.id]))
+      .toEqual([{reason:'ORDER_PLACED'},{reason:'PAYMENT_CAPTURED'}]);
+  });
+
   it('releases overdue holds once across concurrent workers, including after downtime, and rejects late settlement', async () => {
     const id = await product(), milk = await ingredient(30);
     await publish(id,[{ingredientId:milk,quantity:'10'}]);
