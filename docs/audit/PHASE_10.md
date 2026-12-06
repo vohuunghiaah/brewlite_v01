@@ -1,6 +1,9 @@
 # Phase 10 · Giao diện BrewLite
 
-**Acceptance Status: PARTIAL.** Phạm vi đầu tiên gồm trang chủ, thực đơn và các điều khiển dùng chung. Còn màn hình vận hành, kiểm tra luồng khách và CI tổng hợp.
+**Acceptance Status: PASS.** Đã xác minh luồng khách, nhân viên và quản trị trong Compose. Kiểm tra vật lý với thiết bị hỗ trợ vẫn nằm ngoài phạm vi thử nghiệm tự động.
+
+- [PR #48](https://github.com/vohuunghiaah/brewlite_v01/pull/48) tại `a23c87039fb518d4728d750aaf4f0e8b9c9c2853` đạt [4/4](https://github.com/vohuunghiaah/brewlite_v01/actions/runs/47683871187).
+- [PR #49](https://github.com/vohuunghiaah/brewlite_v01/pull/49) tại `66a2f82da9742572577ac270e649f8366eef3044` đạt [4/4](https://github.com/vohuunghiaah/brewlite_v01/actions/runs/47684333684). Đối chiếu 57 tham chiếu của ASM2 không có sai khác.
 
 ## Trang chủ và thực đơn
 

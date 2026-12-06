@@ -23,7 +23,7 @@ async function prepare() {
   }
 }
 
-void prepare().catch((error: Error) => {
-  console.error(error.message);
+void prepare().catch(() => {
+  console.error('Database preparation failed. Check connection and migration state.');
   process.exitCode = 1;
 });

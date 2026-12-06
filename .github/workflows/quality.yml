@@ -139,6 +139,8 @@ jobs:
           node-version: '24'
           cache: npm
           cache-dependency-path: scripts/package-lock.json
+      - name: Validate proxy and log redaction configuration
+        run: docker run --rm --network none -v "$PWD/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2-alpine caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
       - run: node scripts/verify-uml.mjs
       - run: npm ci --prefix scripts
       - run: node scripts/node_modules/playwright/cli.js install --with-deps chromium --only-shell

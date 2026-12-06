@@ -35,8 +35,8 @@ export class OrderExpiryWorker implements OnApplicationBootstrap, BeforeApplicat
 
   private tick() {
     if (this.stopping || this.pending) return;
-    this.pending = this.drain().catch((error:Error) => {
-      this.logger.error(`Expiry batch failed; retry on next interval: ${error.message}`);
+    this.pending = this.drain().catch(() => {
+      this.logger.error('Expiry batch failed. Retrying on the next interval.');
     }).finally(() => { this.pending = undefined; });
   }
 
