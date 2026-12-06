@@ -49,6 +49,10 @@ describe('OrdersService - Customization & Cart Acceptance Tests', () => {
       query: jest.fn().mockResolvedValue([]),
       transaction: jest.fn(async (cb: any) => {
         const manager = {
+          query: jest.fn(async (sql:string) => sql.includes('FROM menu_options') ? [
+            {kind:'SIZE',code:'SMALL',price:0},{kind:'SIZE',code:'MEDIUM',price:5000},{kind:'SIZE',code:'LARGE',price:10000},
+            {kind:'TOPPING',code:'Kem cheese',price:10000},{kind:'TOPPING',code:'Trân châu trắng',price:8000},{kind:'TOPPING',code:'Thạch đào',price:8000},
+          ] : []),
           getRepository: (entityClass: any) => {
             if (entityClass === Product) {
               return {

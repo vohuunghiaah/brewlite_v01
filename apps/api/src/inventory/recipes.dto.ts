@@ -1,7 +1,6 @@
 import { Type } from 'class-transformer';
-import { ArrayMaxSize, ArrayMinSize, ArrayUnique, IsDefined, IsArray, IsEnum, IsIn, IsInt, IsPositive, Matches, Max, Min, ValidateIf, ValidateNested } from 'class-validator';
+import { ArrayMaxSize, ArrayMinSize, ArrayUnique, IsDefined, IsArray, IsEnum, IsString, MaxLength, IsInt, IsPositive, Matches, Max, Min, ValidateIf, ValidateNested } from 'class-validator';
 import { ProductSize } from '../orders/entities/order-item.entity';
-import { TOPPING_PRICES } from '../products/customization';
 
 export class RecipeLineDto {
   @IsInt() @IsPositive() @Max(2147483647)
@@ -18,7 +17,7 @@ export class PublishRecipeDto {
   @ValidateIf((_, value) => value !== undefined) @IsEnum(ProductSize)
   size?: ProductSize;
 
-  @ValidateIf((_, value) => value !== undefined) @IsIn(Object.keys(TOPPING_PRICES))
+  @ValidateIf((_, value) => value !== undefined) @IsString() @MaxLength(100)
   topping?: string;
 
   @IsInt() @Min(0)
@@ -39,7 +38,7 @@ export class CartRecipeLineDto {
   @IsInt() @IsPositive() @Max(2147483647)
   quantity!: number;
 
-  @IsArray() @ArrayUnique() @IsIn(Object.keys(TOPPING_PRICES), {each:true})
+  @IsArray() @ArrayUnique() @ArrayMaxSize(5) @IsString({each:true}) @MaxLength(100,{each:true})
   toppings!: string[];
 }
 

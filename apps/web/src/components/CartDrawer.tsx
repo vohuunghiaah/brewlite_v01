@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { X, ShoppingBag, Trash2, Tag, ArrowRight } from "lucide-react";
 import { formatVND } from "./Header";
-import {SIZES, TOPPINGS} from "./ProductModal";
+import { originalOptions, type MenuOptions } from "./menu-options";
 import { CartItem } from "../app/menu/session-cart";
 
 function getCartItemImage(item: CartItem): string {
@@ -19,6 +19,7 @@ function getCartItemImage(item: CartItem): string {
 export type PromotionQuote = { code?: string; points?: number; cartRevision: number; subtotalCents: number; discountCents: number; netCents: number };
 
 interface CartDrawerProps {
+  options?: MenuOptions;
   onQuotePromotion?: (value: string, mode:"code"|"points") => Promise<PromotionQuote>;
   onEditItem?:(item:CartItem,size:CartItem["size"],toppings:string[],note:string)=>Promise<boolean>;
   cartNotice?:string;
@@ -66,6 +67,7 @@ export default function CartDrawer({
   isCreatingOrder,
   pendingOrder,
   onOpenPaymentModal,
+  options = originalOptions,
   cartNotice, loadingCart, onRefreshCart, onAcceptPrices, onEditItem,
   orderError,
   onNewOrder,
@@ -288,9 +290,9 @@ export default function CartDrawer({
                   }}>
                     <fieldset disabled={saving} className="space-y-2">
                       <label className="block text-sm">Size <select name="size" defaultValue={item.size}>
-                        {SIZES.map(size=><option key={size.id} value={size.id}>{size.name}</option>)}
+                        {options.sizes.map(size=><option key={size.id} value={size.id}>{size.name}</option>)}
                       </select></label>
-                      <fieldset className="flex flex-wrap gap-3 text-xs"><legend>Topping</legend>{TOPPINGS.map(t=>
+                      <fieldset className="flex flex-wrap gap-3 text-xs"><legend>Topping</legend>{options.toppings.map(t=>
                         <label key={t.id}><input type="checkbox" name="topping" value={t.name} defaultChecked={item.toppings.includes(t.name)}/> {t.name}</label>)}</fieldset>
                       <label className="block text-sm">Ghi chú món<input name="note" maxLength={255} defaultValue={item.note}
                         className="block w-full rounded border border-stone-300 px-2 py-1"/></label>

@@ -5,7 +5,7 @@ import type { Product } from "../../components/MenuScreen";
 
 interface Category { id: number; name: string; active: boolean; revision: number }
 interface Change { id: string; entity: string; actor_id: number | null; before_value: Item | null; after_value: Item | null; created_at: string }
-interface Item { name: string; price?: number }
+interface Item { name?: string; label?: string; price?: number }
 type Api = (token: string, path: string, init?: RequestInit) => Promise<unknown>;
 const field = "mt-1 min-h-11 w-full rounded-lg border border-[#af9b8a] bg-white px-3";
 const button = "min-h-11 rounded-lg bg-[#503528] px-4 font-semibold text-white disabled:opacity-50";
@@ -79,7 +79,7 @@ export function CatalogPanel({token, api}: {token: string; api: Api}) {
       </fieldset>
       <details className="lg:col-span-2"><summary className="cursor-pointer font-semibold">Lịch sử thay đổi gần đây</summary>
         <ol className="mt-2 divide-y">{data.changes.map(c=><li key={c.id} className="py-2">
-          {new Date(c.created_at).toLocaleString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh"})} · {c.actor_id ? "Tài khoản #"+c.actor_id : "Hệ thống"} · {c.after_value?.name ?? c.before_value?.name}
+          {new Date(c.created_at).toLocaleString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh"})} · {c.actor_id ? "Tài khoản #"+c.actor_id : "Hệ thống"} · {c.after_value?.name ?? c.after_value?.label ?? c.before_value?.name ?? c.before_value?.label}
           {c.before_value?.name && c.after_value && c.before_value.name!==c.after_value.name && " (trước đây "+c.before_value.name+")"}
           {c.before_value?.price!==c.after_value?.price && " · "+[c.before_value?.price,c.after_value?.price].filter(v=>v!=null).map(v=>Number(v).toLocaleString("vi-VN")+" đ").join(" → ")}
         </li>)}</ol>

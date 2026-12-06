@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { X, Plus, ShoppingBag } from "lucide-react";
+import { originalOptions, configuredPrice, type MenuOptions } from "./menu-options";
 import { formatVND } from "./Header";
 import { Product, getProductImage, getStockBadgeInfo } from "./MenuScreen";
 
@@ -17,6 +18,7 @@ export interface CustomizationOption {
 export type GetAvailability = (id: number, size: CustomizationOption["size"], toppings: string[], signal?: AbortSignal) => Promise<number>;
 
 interface ProductModalProps {
+  options?: MenuOptions;
   product: Product | null;
   isOpen: boolean;
   loadingDetail?: boolean;
@@ -26,20 +28,6 @@ interface ProductModalProps {
   onClose: () => void;
   onAddToCart: (customization: CustomizationOption) => void;
 }
-
-export const SIZES: { id: "SMALL" | "MEDIUM" | "LARGE"; label: string; name: string; surcharge: number }[] = [
-  { id: "SMALL", label: "S", name: "Nhỏ (S)", surcharge: 0 },
-  { id: "MEDIUM", label: "M", name: "Vừa (M)", surcharge: 5000 },
-  { id: "LARGE", label: "L", name: "Lớn (L)", surcharge: 10000 },
-];
-
-export const TOPPINGS: { id: string; name: string; price: number }[] = [
-  { id: "cheese", name: "Kem cheese", price: 10000 },
-  { id: "pearl", name: "Trân châu trắng", price: 8000 },
-  { id: "peach", name: "Thạch đào", price: 8000 },
-  { id: "caramel", name: "Sốt caramel", price: 6000 },
-  { id: "jelly", name: "Thạch sương sáo", price: 6000 },
-];
 
 const ICE_LEVELS = ["Không đá", "Ít đá", "Đá đầy"];
 const SUGAR_LEVELS = [
@@ -54,12 +42,14 @@ function ProductModalInner({
   product,
   loadingDetail,
   detailError,
+  options = originalOptions,
   cartCount = 0,
   getAvailability,
   onClose,
   onAddToCart,
 }: {
   product: Product;
+  options?: MenuOptions;
   loadingDetail?: boolean;
   detailError?: string;
   cartCount?: number;
@@ -67,7 +57,7 @@ function ProductModalInner({
   onClose: () => void;
   onAddToCart: (customization: CustomizationOption) => void;
 }) {
-  const [size, setSize] = useState<"SMALL" | "MEDIUM" | "LARGE">("SMALL");
+  const [size, setSize] = useState<"SMALL" | "MEDIUM" | "LARGE">(options.sizes[0]?.id ?? "SMALL");
   const [toppings, setToppings] = useState<string[]>([]);
   const [ice, setIce] = useState<string>("Đá đầy");
   const [sugar, setSugar] = useState<string>("100%");
@@ -103,14 +93,9 @@ function ProductModalInner({
   const isMaxInCart = isStockKnown && typeof stock === "number" && counted >= stock;
 
   const basePrice = Number(product.price);
-  const sizeSurcharge = SIZES.find((s) => s.id === size)?.surcharge || 0;
-  const toppingTotal = toppings.reduce((sum, topName) => {
-    const item = TOPPINGS.find((t) => t.name === topName);
-    return sum + (item?.price || 0);
-  }, 0);
-  const unitPrice = basePrice + sizeSurcharge + toppingTotal;
+  const unitPrice = configuredPrice(basePrice,size,toppings,options);
   const selectedQty = isStockKnown ? Math.max(1, Math.min(qty, availableToAdd)) : qty;
-  const totalPrice = unitPrice * selectedQty;
+  const totalPrice = (unitPrice ?? 0) * selectedQty;
 
   const toggleTopping = (name: string) => {
     setToppings((prev) =>
@@ -119,7 +104,7 @@ function ProductModalInner({
   };
 
   const handleAdd = () => {
-    if (!isStockKnown || isOutOfStock || isMaxInCart || availableToAdd <= 0) return;
+    if (unitPrice===null || !isStockKnown || isOutOfStock || isMaxInCart || availableToAdd <= 0) return;
     onAddToCart({
       size,
       toppings,
@@ -212,7 +197,7 @@ function ProductModalInner({
             </div>
             <div className="text-right shrink-0">
               <span className="text-xl sm:text-2xl font-black text-[#C28D58]">
-                {formatVND(unitPrice)}
+                {unitPrice===null ? "Chưa có giá cho lựa chọn này" : formatVND(unitPrice)}
               </span>
               <p className="text-[10px] text-[#6B4235]">/ ly</p>
             </div>
@@ -224,7 +209,7 @@ function ProductModalInner({
               Kích cỡ ly
             </p>
             <div role="radiogroup" aria-label="Chọn kích cỡ ly" className="grid grid-cols-3 gap-2">
-              {SIZES.map((s) => (
+              {options.sizes.map((s) => (
                 <button
                   key={s.id}
                   type="button"
@@ -256,7 +241,7 @@ function ProductModalInner({
               Topping thêm
             </p>
             <div className="flex flex-col gap-2">
-              {TOPPINGS.map((top) => {
+              {options.toppings.map((top) => {
                 const checked = toppings.includes(top.name);
                 return (
                   <label
@@ -271,6 +256,7 @@ function ProductModalInner({
                       <input
                         type="checkbox"
                         checked={checked}
+                        disabled={!checked && toppings.length>=5}
                         onChange={() => toggleTopping(top.name)}
                         className="w-4 h-4 rounded text-[#C28D58] focus:ring-[#C28D58] cursor-pointer"
                         aria-label={top.name}
@@ -389,7 +375,7 @@ function ProductModalInner({
             {/* Add to cart action button */}
             <button
               type="button"
-              disabled={!isStockKnown || isOutOfStock || isMaxInCart || availableToAdd <= 0}
+              disabled={unitPrice===null || !isStockKnown || isOutOfStock || isMaxInCart || availableToAdd <= 0}
               onClick={handleAdd}
               className={`flex-1 py-3 px-4 rounded-2xl font-bold text-sm flex items-center justify-center gap-2 transition-all duration-200 shadow-md ${
                 !isStockKnown || isOutOfStock || isMaxInCart || availableToAdd <= 0
@@ -420,6 +406,7 @@ export default function ProductModal({
   isOpen,
   loadingDetail,
   detailError,
+  options = originalOptions,
   cartCount = 0,
   getAvailability,
   onClose,
@@ -440,7 +427,8 @@ export default function ProductModal({
 
   return (
     <ProductModalInner
-      key={product.id}
+      key={product.id+":"+options.sizes.map(s=>s.id).join(",")}
+      options={options}
       product={product}
       loadingDetail={loadingDetail}
       detailError={detailError}

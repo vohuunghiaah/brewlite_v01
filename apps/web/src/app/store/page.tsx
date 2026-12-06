@@ -1,6 +1,7 @@
 "use client";
 
 import { AccountDirectory } from "./AccountDirectory";
+import { MenuOptionPanel } from "./MenuOptionPanel";
 import { CatalogPanel } from "./CatalogPanel";
 import { TransactionPanel } from "./TransactionPanel";
 import { LoyaltyAdmin } from "./LoyaltyAdmin";
@@ -122,7 +123,7 @@ function Queue({token, role}: {token:string; role:Role}) {
     <details className="rounded-xl border border-[#ddcdbb] bg-white p-4"><summary className="cursor-pointer font-bold">Nguyên liệu chạm ngưỡng ({alerts.length})</summary>
       {alerts.length ? <ul className="mt-2">{alerts.map(item=><li key={item.id}>{item.name} · còn {Number(item.available)} {item.unit} · ngưỡng {Number(item.threshold)} {item.unit}</li>)}</ul> :
         <p className="mt-2">Chưa có cảnh báo nguyên liệu.</p>}</details>
-    {role==="ADMIN" && <><CatalogPanel token={token} api={api} /><AccountDirectory token={token} api={api} /><PromotionPanel token={token} api={api} /><ReportPanel token={token} api={api} /><LoyaltyAdmin token={token} api={api} /><TransactionPanel token={token} api={api} /></>}
+    {role==="ADMIN" && <><CatalogPanel token={token} api={api} /><MenuOptionPanel token={token} api={api} /><AccountDirectory token={token} api={api} /><PromotionPanel token={token} api={api} /><ReportPanel token={token} api={api} /><LoyaltyAdmin token={token} api={api} /><TransactionPanel token={token} api={api} /></>}
   </>;
 }
 
