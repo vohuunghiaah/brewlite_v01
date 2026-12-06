@@ -1,3 +1,6 @@
+jest.mock('../src/app/menu/cart-api', () => jest.requireActual('./cart-api-fixture'));
+import {resetTestCarts, readTestCart, settleFixtureCart} from './cart-api-fixture';
+beforeEach(resetTestCarts);
 import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import Header from '../src/components/Header';
@@ -1193,9 +1196,8 @@ describe('PR #41 Review Fixes Verification Suite (FIX-01 through FIX-05)', () =>
       // Verify that current cart STILL has 1 item (NOT cleared!)
       expect(screen.getByRole('button', { name: /giỏ hàng: 1 món/i })).toBeInTheDocument();
       const rawStoredCart = sessionStorage.getItem('brewlite_cart_v1');
-      expect(rawStoredCart).not.toBeNull();
-      const storedCart = JSON.parse(rawStoredCart!);
-      expect(storedCart.length).toBe(1);
+      expect(rawStoredCart).toBeNull();
+      expect(readTestCart(localStorage.getItem('brewlite_access_token')!).items.length).toBe(1);
     });
 
     it('5. Normal new-order checkout clears current cart upon successful payment', async () => {
@@ -1215,6 +1217,7 @@ describe('PR #41 Review Fixes Verification Suite (FIX-01 through FIX-05)', () =>
           } as Response);
         }
         if (urlStr.endsWith('/payments') && options?.method === 'POST') {
+          settleFixtureCart(localStorage.getItem('brewlite_access_token')!);
           return Promise.resolve({
             ok: true,
             status: 201,

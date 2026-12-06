@@ -10,6 +10,8 @@ import { RecipeVersions1796515300000 } from './migrations/1796515300000-recipe-v
 
 import { ReserveIngredients1796515400000 } from './migrations/1796515400000-reserve-ingredients';
 
+import { AccountCarts1796515500000 } from './migrations/1796515500000-account-carts';
+
 export const migrations = [
   CreateOrderCatalog1731888000000,
   AddCustomizationAndNoteToOrderItems1731974400000,
@@ -18,6 +20,7 @@ export const migrations = [
   IngredientLedger1796515200000,
   RecipeVersions1796515300000,
   ReserveIngredients1796515400000,
+  AccountCarts1796515500000,
 ];
 
 export function databaseOptions(): DataSourceOptions {

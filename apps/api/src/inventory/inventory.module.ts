@@ -10,6 +10,7 @@ import { RecipesService } from './recipes.service';
 @Module({
   imports: [AuthModule],
   controllers: [InventoryController, RecipesController, AvailabilityController],
+  exports:[RecipesService],
   providers: [AdminGuard, InventoryService, RecipesService],
 })
 export class InventoryModule {}

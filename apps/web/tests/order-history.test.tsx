@@ -1,3 +1,6 @@
+jest.mock('../src/app/menu/cart-api', () => jest.requireActual('./cart-api-fixture'));
+import {resetTestCarts} from './cart-api-fixture';
+beforeEach(resetTestCarts);
 import React from 'react';
 import { render, screen, waitFor, fireEvent, act } from '@testing-library/react';
 import MenuPage from '../src/app/menu/page';
