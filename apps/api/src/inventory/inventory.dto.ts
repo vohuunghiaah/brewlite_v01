@@ -1,4 +1,4 @@
-import { IsBoolean, IsIn, IsString, IsUUID, Matches, MaxLength, ValidateIf } from 'class-validator';
+import { IsInt, Min, Max, IsBoolean, IsIn, IsString, IsUUID, Matches, MaxLength, ValidateIf } from 'class-validator';
 
 export const baseUnits = ['g', 'ml', 'piece'] as const;
 export type BaseUnit = typeof baseUnits[number];
@@ -30,6 +30,10 @@ export class UpdateIngredientDto {
 }
 
 export class RecordMovementDto {
+  @ValidateIf((_,value)=>value!==undefined) @IsInt() @Min(1) @Max(2147483647)
+  supplierId?:number;
+  @ValidateIf((_,value)=>value!==undefined) @IsString() @Matches(/\S/) @MaxLength(80)
+  invoiceReference?:string;
   @IsUUID('4')
   requestId!: string;
 

@@ -84,6 +84,9 @@ export class InventoryService {
 
   record(id: number, dto: RecordMovementDto, actor: number) {
     const reason = dto.reason.trim();
+    const invoice = dto.invoiceReference?.trim() ?? null;
+    if ((dto.supplierId && dto.kind !== 'RECEIPT') || (invoice && !dto.supplierId))
+      throw new BadRequestException('Chứng từ và nhà cung cấp chỉ dùng với phiếu nhập có nhà cung cấp.');
     if (dto.kind !== 'RECEIPT' && dto.receiptCost !== undefined) {
       throw new BadRequestException('Giá nhập chỉ áp dụng cho phiếu nhập.');
     }
@@ -95,14 +98,17 @@ export class InventoryService {
       const row = await this.ingredient(tx, id, true);
       const keys = [id, actor, dto.requestId, dto.kind, dto.unit, dto.quantity, dto.receiptCost ?? null, reason];
       const [existing] = await tx.query(`SELECT m.*, (kind=$4 AND input_unit=$5 AND input_quantity=$6
-        AND receipt_cost IS NOT DISTINCT FROM $7::numeric AND reason=$8) AS matches
-        FROM ingredient_movements m WHERE ingredient_id=$1 AND actor_id=$2 AND request_id=$3`, keys);
+        AND receipt_cost IS NOT DISTINCT FROM $7::numeric AND reason=$8 AND supplier_id IS NOT DISTINCT FROM $9::int
+        AND invoice_reference IS NOT DISTINCT FROM $10::text) AS matches
+        FROM ingredient_movements m WHERE ingredient_id=$1 AND actor_id=$2 AND request_id=$3`, [...keys,dto.supplierId ?? null,invoice]);
       if (existing) {
         const { matches, ...movement } = existing;
         if (!matches) throw new ConflictException('Mã phiếu đã được dùng cho nội dung khác.');
         return movement;
       }
       if (!row.active) throw new ConflictException('Nguyên liệu đã ngừng sử dụng.');
+      const [supplier] = dto.supplierId ? await tx.query('SELECT name,active FROM suppliers WHERE id=$1 FOR SHARE',[dto.supplierId]) : [];
+      if (dto.supplierId && !supplier?.active) throw new ConflictException('Nhà cung cấp không tồn tại hoặc đã ngừng giao hàng.');
       const base = dto.unit === 'kg' ? 'g' : dto.unit === 'l' ? 'ml' : dto.unit;
       if (row.unit !== base) throw new BadRequestException('Đơn vị không tương thích với nguyên liệu.');
       checkWholePieces(base, dto.quantity);
@@ -120,8 +126,8 @@ export class InventoryService {
             AND i.on_hand+c.delta < 1000000000000000
         RETURNING c.delta,i.on_hand,i.unit_cost
       ) INSERT INTO ingredient_movements(ingredient_id,actor_id,request_id,kind,input_unit,input_quantity,
-          receipt_cost,reason,delta,balance,unit_cost_after)
-        SELECT $1,$2,$3,$4,$5,$6,$7,$8,delta,on_hand,unit_cost FROM posted RETURNING *`, [...keys, scale]);
+          receipt_cost,reason,delta,balance,unit_cost_after,supplier_id,supplier_name,invoice_reference)
+        SELECT $1,$2,$3,$4,$5,$6,$7,$8,delta,on_hand,unit_cost,$10,$11,$12 FROM posted RETURNING *`, [...keys, scale,dto.supplierId ?? null,supplier?.name ?? null,invoice]);
       if (!movement) throw new ConflictException('Số lượng ghi sổ vượt giới hạn hoặc lượng khả dụng.');
       return movement;
     });
