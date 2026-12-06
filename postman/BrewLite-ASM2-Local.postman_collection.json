@@ -2738,6 +2738,112 @@
           ]
         }
       ]
+    },
+    {
+      "name": "Danh bạ quản trị",
+      "item": [
+        {
+          "name": "Tìm nhân viên",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/store/accounts?role=STAFF&q={{directoryQuery}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "if (!pm.environment.has('adminToken')) pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Chi tiết và lịch sử tài khoản",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/store/accounts/{{accountId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "if (!pm.environment.has('adminToken') || !pm.environment.has('accountId')) pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sửa liên hệ",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/store/accounts/{{accountId}}/profile",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\":\"{{profileName}}\",\"phone\":\"{{profilePhone}}\",\"revision\":{{profileRevision}}}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "if (!pm.environment.has('adminToken') || !pm.environment.has('accountId') || !pm.environment.has('profileRevision') || !pm.environment.has('profileName') || !pm.environment.has('profilePhone')) pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ]
 }

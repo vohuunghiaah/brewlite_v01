@@ -1,5 +1,6 @@
 "use client";
 
+import { AccountDirectory } from "./AccountDirectory";
 import { CatalogPanel } from "./CatalogPanel";
 import { TransactionPanel } from "./TransactionPanel";
 import { LoyaltyAdmin } from "./LoyaltyAdmin";
@@ -82,32 +83,6 @@ function OrderCard({ order, token, refresh }: { order: Order; token: string; ref
   </article>;
 }
 
-function RoleForm({token}: {token:string}) {
-  const [email,setEmail]=useState("");
-  const [role,setRole]=useState<Role>("STAFF");
-  const [confirm,setConfirm]=useState(false);
-  const [busy,setBusy]=useState(false);
-  const [message,setMessage]=useState("");
-  return <details className="mt-6 rounded-xl border border-[#ddcdbb] bg-white p-4">
-    <summary className="cursor-pointer font-bold">Quản lý quyền tài khoản</summary>
-    <form className="mt-4 grid max-w-md gap-3" onSubmit={async e=>{
-      e.preventDefault(); setMessage("");
-      if (!confirm) { setConfirm(true); return; }
-      setBusy(true);
-      try { await api(token,"/store/accounts/role",{method:"POST",body:JSON.stringify({email,role})});
-        setMessage("Đã lưu vai trò của " + email + "."); setConfirm(false); }
-      catch (error) { setMessage(error instanceof Error ? error.message : "Chưa lưu được vai trò."); }
-      finally { setBusy(false); }
-    }}>
-      <label>Email tài khoản<input className={field} type="email" required value={email} onChange={e=>{setEmail(e.target.value);setConfirm(false);}} /></label>
-      <label>Vai trò<select className={field} value={role} onChange={e=>{setRole(e.target.value as Role);setConfirm(false);}}>
-        <option value="CUSTOMER">Khách hàng</option><option value="STAFF">Nhân viên</option><option value="ADMIN">Quản trị viên</option>
-      </select></label>
-      <button className={button} disabled={busy}>{confirm ? "Xác nhận đổi quyền" : "Đổi vai trò"}</button>
-      {message && <p role="status">{message}</p>}
-    </form></details>;
-}
-
 function Queue({token, role}: {token:string; role:Role}) {
   const [after,setAfter]=useState(0);
   const [next,setNext]=useState<number | null>(null);
@@ -147,7 +122,7 @@ function Queue({token, role}: {token:string; role:Role}) {
     <details className="rounded-xl border border-[#ddcdbb] bg-white p-4"><summary className="cursor-pointer font-bold">Nguyên liệu chạm ngưỡng ({alerts.length})</summary>
       {alerts.length ? <ul className="mt-2">{alerts.map(item=><li key={item.id}>{item.name} · còn {Number(item.available)} {item.unit} · ngưỡng {Number(item.threshold)} {item.unit}</li>)}</ul> :
         <p className="mt-2">Chưa có cảnh báo nguyên liệu.</p>}</details>
-    {role==="ADMIN" && <><CatalogPanel token={token} api={api} /><RoleForm token={token} /><PromotionPanel token={token} api={api} /><ReportPanel token={token} api={api} /><LoyaltyAdmin token={token} api={api} /><TransactionPanel token={token} api={api} /></>}
+    {role==="ADMIN" && <><CatalogPanel token={token} api={api} /><AccountDirectory token={token} api={api} /><PromotionPanel token={token} api={api} /><ReportPanel token={token} api={api} /><LoyaltyAdmin token={token} api={api} /><TransactionPanel token={token} api={api} /></>}
   </>;
 }
 
