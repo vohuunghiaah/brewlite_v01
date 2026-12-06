@@ -89,7 +89,9 @@ jobs:
         run: npx --no-install tsc --noEmit
       - name: Check documented API classes
         if: matrix.app == 'api'
-        run: node scripts/class-diagrams.cjs --check
+        run: |
+          node scripts/class-diagrams.cjs --check
+          node scripts/openapi.cjs --check
       - name: Lint
         run: npm run lint
       - name: Unit & Integration Tests
@@ -159,6 +161,7 @@ jobs:
         run: docker run --rm --network none -v "$PWD/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2-alpine caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
       - run: node scripts/verify-uml.mjs
       - run: node scripts/verify-postman.mjs
+      - run: node scripts/verify-product-docs.mjs
       - run: npm ci --prefix scripts
       - run: npm audit --prefix scripts --omit=dev --audit-level=high
       - run: node scripts/node_modules/playwright/cli.js install --with-deps chromium --only-shell

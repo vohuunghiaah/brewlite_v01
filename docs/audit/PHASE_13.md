@@ -1,6 +1,8 @@
 # Phase 13 · Diễn tập phát hành độc lập
 
-**Acceptance Status: PARTIAL.** Chờ diễn tập HTTPS và phục hồi trên máy Linux có Docker.
+**Acceptance Status: PASS.** [PR #52](https://github.com/vohuunghiaah/brewlite_v01/pull/52) tại `f310ac0558e7b458573f2860a6defc12b899101f` đạt [5/5 nhóm kiểm tra](https://github.com/vohuunghiaah/brewlite_v01/actions/runs/47685832035).
+
+[Diễn tập staging Linux](https://github.com/vohuunghiaah/brewlite_v01/actions/runs/47685832035/job/146197010741) xác minh HTTPS bằng CA nội bộ, nhật ký không chứa giá trị thử, 0 migration còn chờ, cảnh báo khi database trả 503 và khởi động lại API. Trang chủ, /health, /api/health và /api/products đều trả 200 ở ba vòng kiểm tra bình thường. Môi trường tạm được dọn khi kết thúc job.
 
 | Hạng mục | Kết quả |
 |---|---|

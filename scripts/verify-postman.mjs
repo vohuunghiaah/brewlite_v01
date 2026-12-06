@@ -10,6 +10,9 @@ assert.equal(variables.size,env.values.length);
 assert.equal(variables.get('baseUrl')?.value,'http://localhost:23001');
 for (const variable of env.values) if(variable.key!=='baseUrl') assert.equal(variable.value,'',variable.key);
 for (const [,name] of raw.matchAll(/\{\{([a-zA-Z]\w*)\}\}/g)) assert.ok(variables.has(name),name);
+for (const [,key] of raw.matchAll(/pm\.environment\.get\('([^']+)'/g)) {
+  assert.ok(variables.has(key) || raw.includes("pm.environment.set('"+key+"'"),key);
+}
 const endpoints=new Set();
 function walk(dir) {
   for(const entry of readdirSync(dir,{withFileTypes:true})) {
