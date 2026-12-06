@@ -1,4 +1,4 @@
-import { BadRequestException, Body, ConflictException, Controller, Get, Header, HttpCode, Ip, NotFoundException, Param, ParseIntPipe, Post, Put, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, ConflictException, Controller, Get, Header, HttpCode, Ip, Param, ParseIntPipe, Post, Put, UseGuards } from '@nestjs/common';
 import { Transform } from 'class-transformer';
 import { wellFormedString } from '../auth/dto/credentials.dto';
 import { IsByteLength, IsEmail, IsString, Matches, MaxLength, MinLength } from 'class-validator';
@@ -7,6 +7,7 @@ import { CurrentUser } from '../auth/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/auth.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { Profile } from './profile.dto';
+import { cancelUnpaidOrder } from '../orders/cancel-unpaid-order';
 import { RecoveryService } from './recovery.service';
 
 class RecoveryEmail {
@@ -47,19 +48,6 @@ export class CustomerController {
 
   @Post('orders/:id/cancel') @HttpCode(200) @UseGuards(JwtAuthGuard)
   async cancel(@Param('id',ParseIntPipe) id: number,@CurrentUser() user: AuthenticatedUser) {
-    if (id<1 || id>2147483647) throw new NotFoundException();
-    return this.db.transaction(async tx=>{
-      const [order]=await tx.query(`SELECT status,ingredient_checkout,expires_at<=clock_timestamp() AS expired
-        FROM orders WHERE id=$1 AND "userId"=$2 FOR UPDATE`,[id,user.id]);
-      if (!order) throw new NotFoundException('Không tìm thấy đơn.');
-      if (order.status==='CANCELLED') return {status:order.status};
-      if (!order.ingredient_checkout || !['PENDING','PAYMENT_FAILED'].includes(order.status)) throw new ConflictException('Đơn hiện không thể hủy.');
-      const [payment]=await tx.query(`SELECT id FROM payments WHERE "orderId"=$1 AND status IN ('PENDING','SUCCESS','REFUND_PENDING') LIMIT 1`,[id]);
-      if (payment) throw new ConflictException('Đơn đang thanh toán hoặc đối soát. Vui lòng kiểm tra lịch sử giao dịch.');
-      const status=order.expired ? 'EXPIRED' : 'CANCELLED';
-      await tx.query('UPDATE orders SET status=$1 WHERE id=$2',[status,id]);
-      if (status==='CANCELLED') await tx.query('INSERT INTO customer_order_cancellations(order_id,actor_id) VALUES($1,$2)',[id,user.id]);
-      return {status};
-    });
+    return cancelUnpaidOrder(this.db,id,{kind:'customer',id:user.id});
   }
 }
