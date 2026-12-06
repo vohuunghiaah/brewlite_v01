@@ -1,0 +1,38 @@
+@startuml
+left to right direction
+skinparam shadowing false
+skinparam usecaseBackgroundColor #FFF5E5
+title Các mục tiêu chính trong BrewLite
+actor "Khách vãng lai" as G
+actor "Khách hàng" as C
+actor "Nhân viên" as S
+actor "Quản trị viên" as A
+actor "Cổng thanh toán" as P
+actor "Dịch vụ thư" as N
+A --|> S
+rectangle "BrewLite" {
+ usecase "A3\nYêu cầu đặt lại mật khẩu" as A3
+ usecase "C1\nTra cứu thực đơn" as C1
+ usecase "G3\nSửa giỏ tài khoản" as G3
+ usecase "O1\nTạo đơn" as O1
+ usecase "P1\nThanh toán đơn" as P1
+ usecase "S2\nPha chế" as S2
+ usecase "S3\nBàn giao đồ uống" as S3
+ usecase "I2\nNhập kho" as I2
+ usecase "R3\nCông bố công thức" as R3
+ usecase "T1\nĐối chiếu doanh thu" as T1
+}
+G -- C1
+G -- A3
+A3 -- N
+C -- C1
+C -- G3
+C -- O1
+C -- P1
+P1 -- P
+S -- S2
+S -- S3
+A -- I2
+A -- R3
+A -- T1
+@enduml

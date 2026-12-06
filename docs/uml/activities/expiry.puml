@@ -1,0 +1,16 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #405D50
+title Xử lý đơn hết hạn
+start
+:Chạy khi khởi động hoặc sau mỗi 5 giây;
+:Chọn tối đa 100 đơn đến hạn và bỏ qua dòng bị khóa;
+if (Có đơn đủ điều kiện?) then (Có)
+  :Đổi sang EXPIRED và ghi sự kiện;
+  :Giải phóng phần giữ và ghi thông báo trong cùng giao dịch;
+else (Không)
+  :Kết thúc lượt quét;
+endif
+stop
+@enduml

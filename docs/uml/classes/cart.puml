@@ -1,0 +1,34 @@
+@startuml
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+hide empty members
+title Giỏ hàng, khuyến mãi và điểm
+class CartController {
+  +get(user)
+  +replace(user, dto)
+}
+class CartService {
+  +get(userId)
+  +read(tx, userId)
+  +replace(userId, dto)
+}
+class LoyaltyController {
+  +wallet(user, before)
+  +quote(user, dto)
+  +setRate(user, dto)
+  +adjust(actor, dto)
+}
+class PromotionsController {
+  +quote(user, dto)
+  +list()
+  +create(actor, dto)
+  +retire(actor, params)
+}
+CartController ..> CartService
+CartService ..> DataSource
+CartService ..> RecipesService
+LoyaltyController ..> DataSource
+LoyaltyController ..> CartService
+PromotionsController ..> DataSource
+PromotionsController ..> CartService
+@enduml

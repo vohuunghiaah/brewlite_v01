@@ -1,0 +1,19 @@
+@startuml
+left to right direction
+skinparam shadowing false
+skinparam usecaseBackgroundColor #FFF5E5
+skinparam ArrowColor #526456
+title Vận hành tại quầy
+actor "Nhân viên" as S
+rectangle "BrewLite" {
+usecase "S1\nXem hàng đợi" as S1
+usecase "S2\nPha chế" as S2
+usecase "S3\nBàn giao đồ uống" as S3
+usecase "S4\nXem cảnh báo nguyên liệu" as S4
+}
+S -- S1
+S -- S2
+S -- S3
+S -- S4
+
+@enduml

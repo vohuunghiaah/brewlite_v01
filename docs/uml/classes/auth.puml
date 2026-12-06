@@ -1,0 +1,28 @@
+@startuml
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+hide empty members
+title Xác thực
+class AdminGuard {
+  +canActivate(context)
+}
+class AuthController {
+  +register(credentials)
+  +login(credentials)
+  +getProfile(user)
+}
+class AuthService {
+  +register({ email, password })
+  +login({ email, password })
+  +findAccount(id, sessionVersion)
+}
+class JwtAuthGuard {
+}
+class JwtStrategy {
+  +validate(payload)
+}
+AuthController ..> AuthService
+AuthService ..> User : Repository
+AuthService ..> JwtService
+JwtStrategy ..> AuthService
+@enduml

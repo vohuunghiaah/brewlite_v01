@@ -1,0 +1,34 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #405D50
+title Phân xử thu tiền và hết hạn
+participant PaymentsService as P
+participant "Cổng thử nghiệm" as G
+participant OrderExpiryWorker as E
+database PostgreSQL as D
+P -> G ++ : Thu theo tham chiếu ngoài giao dịch
+G --> P -- : Xác nhận thu
+par Quyết toán
+P -> D ++ : Khóa đơn và xét hạn theo đồng hồ cơ sở dữ liệu
+D --> P -- : Trạng thái và thời hạn
+else Quét theo lịch
+E -> D ++ : Khóa đơn đến hạn, bỏ qua dòng đang khóa
+D --> E -- : Các dòng đủ điều kiện
+end
+alt Ghi PAID trước hạn
+group Giao dịch quyết toán
+P -> D : Ghi PAID và tiêu hao phần giữ
+D --> P : COMMIT
+end
+E -> D : Bỏ qua đơn đã trả
+else Quá hạn
+group Giao dịch hết hạn
+E -> D : Ghi EXPIRED và giải phóng phần giữ
+D --> E : COMMIT
+end
+P -> D : Ghi yêu cầu hoàn khoản thu muộn
+P -> G ++ : Hoàn theo tham chiếu
+G --> P -- : Hoàn tất hoặc chờ đối soát
+end
+@enduml

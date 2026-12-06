@@ -1,0 +1,18 @@
+@startuml
+left to right direction
+skinparam shadowing false
+skinparam usecaseBackgroundColor #FFF5E5
+skinparam ArrowColor #526456
+title Công thức và khả năng pha
+actor "Khách vãng lai" as G
+actor "Quản trị viên" as A
+rectangle "BrewLite" {
+usecase "R1\nKiểm tra khả năng pha" as R1
+usecase "R2\nXem thử công thức" as R2
+usecase "R3\nCông bố công thức" as R3
+}
+G -- R1
+A -- R2
+A -- R3
+
+@enduml

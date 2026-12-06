@@ -1,0 +1,32 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #405D50
+title Luồng dữ liệu từ giỏ đến khi nhận đồ uống
+left to right direction
+actor "Khách hàng" as C
+actor "Nhân viên" as S
+usecase "1. Kiểm tra giỏ" as Cart
+usecase "2. Chốt đơn" as O
+usecase "3. Quyết toán" as P
+usecase "4. Phục vụ" as F
+database "Giỏ và giá" as M
+database "Công thức, tồn và lô" as I
+database "Đơn và lịch sử" as D
+database "Lần thu và hoàn" as T
+C --> Cart : Món và lựa chọn
+Cart --> M : Phiên bản giỏ
+M --> O : Giá và nội dung
+C --> O : Khóa đặt đơn
+I --> O : Định mức và khả dụng
+O --> I : Lượng giữ
+O --> D : Đơn và hạn trả
+D --> P : Tổng phải thu
+P --> T : Kết quả giao dịch
+P --> D : Trạng thái
+P --> I : Lượng tiêu hao
+D --> F : Đơn đã trả
+S --> F : Tiến độ và mã nhận
+F --> D : Lịch sử bàn giao
+F --> C : Trạng thái đơn
+@enduml

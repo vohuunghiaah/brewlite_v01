@@ -1,0 +1,16 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #405D50
+title Chống tạo đơn lặp
+start
+:Chuẩn hóa nội dung và tính dấu vân tay;
+:Khóa tài khoản và tìm khóa yêu cầu;
+if (Đã có khóa?) then (Có)
+  :So sánh nội dung và mã phiên đặt;
+  :Trả kết quả cũ nếu khớp hoặc 409 nếu khác;
+else (Không)
+  :Kiểm tra phiên đặt và hạn mức trước khi gắn khóa;
+endif
+stop
+@enduml

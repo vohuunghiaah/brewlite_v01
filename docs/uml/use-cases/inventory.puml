@@ -1,0 +1,21 @@
+@startuml
+left to right direction
+skinparam shadowing false
+skinparam usecaseBackgroundColor #FFF5E5
+skinparam ArrowColor #526456
+title Kho nguyên liệu
+actor "Quản trị viên" as A
+rectangle "BrewLite" {
+usecase "I1\nKhai báo nguyên liệu" as I1
+usecase "I2\nNhập kho" as I2
+usecase "I3\nĐiều chỉnh và kiểm kê" as I3
+usecase "I4\nTra cứu lô và phiếu" as I4
+usecase "I5\nQuản lý nhà cung cấp" as I5
+}
+A -- I1
+A -- I2
+A -- I3
+A -- I4
+A -- I5
+
+@enduml

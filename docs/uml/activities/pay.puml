@@ -1,0 +1,16 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #405D50
+title Thu tiền
+start
+:Kiểm tra chủ đơn, số tiền, khóa và hạn;
+:Lưu lần thử rồi gọi cổng ngoài giao dịch;
+if (Đã xác nhận thu?) then (Có)
+  :Khóa đơn và kiểm tra lại hạn;
+  :Ghi đã trả nếu còn hạn hoặc xử lý hoàn nếu thu muộn;
+else (Không)
+  :Ghi thất bại chắc chắn hoặc chờ đối soát;
+endif
+stop
+@enduml

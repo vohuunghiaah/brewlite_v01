@@ -1,0 +1,19 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #405D50
+title Các ứng dụng và nơi lưu trữ
+actor "Người dùng" as U
+rectangle "BrewLite" {
+  rectangle "Web Next.js" as W
+  rectangle "Mã giao diện trong trình duyệt" as B
+  rectangle "API NestJS\nTác vụ định kỳ và cổng thử nghiệm" as A
+  database "PostgreSQL 16" as D
+}
+cloud "Máy chủ thư" as M
+U --> B : Thao tác
+W --> B : HTML, CSS, JavaScript
+B --> A : HTTP và JSON
+A --> D : TypeORM và SQL
+A --> M : SMTP
+@enduml

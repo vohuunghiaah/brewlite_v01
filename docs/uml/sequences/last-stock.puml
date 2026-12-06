@@ -1,0 +1,32 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #405D50
+title Hai khách tranh phần nguyên liệu cuối
+actor "Khách A" as A
+actor "Khách B" as B
+participant "Yêu cầu A" as X
+participant "Yêu cầu B" as Y
+database PostgreSQL as D
+A -> X ++ : Đặt ly cuối
+group Giao dịch A
+X -> D ++ : Khóa nguyên liệu
+D --> X -- : Đủ một ly
+B -> Y ++ : Đặt cùng món
+Y -> D ++ : Giao dịch B chờ khóa cùng dòng
+X -> D : Ghi đơn và phần giữ rồi COMMIT
+D --> X : Đã ghi
+X --> A -- : Đơn chờ thanh toán
+end
+group Giao dịch B sau khi được cấp khóa
+D --> Y -- : Đọc lại lượng khả dụng
+alt Đã hết nguyên liệu
+Y -> D : ROLLBACK
+Y --> B : Báo không đủ nguyên liệu
+else Vẫn đủ do có nhập bổ sung
+Y -> D : Ghi đơn và phần giữ rồi COMMIT
+Y --> B : Trả đơn mới
+end
+deactivate Y
+end
+@enduml

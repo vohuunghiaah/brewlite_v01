@@ -1,0 +1,19 @@
+@startuml
+left to right direction
+skinparam shadowing false
+skinparam usecaseBackgroundColor #FFF5E5
+skinparam ArrowColor #526456
+title Giỏ hàng
+actor "Khách hàng" as C
+rectangle "BrewLite" {
+usecase "G1\nKhôi phục giỏ" as G1
+usecase "G2\nHợp nhất giỏ khách" as G2
+usecase "G3\nSửa giỏ tài khoản" as G3
+usecase "G4\nChấp nhận giá mới" as G4
+}
+C -- G1
+C -- G2
+C -- G3
+C -- G4
+G2 ..> G1 : <<extend>>\n[có giỏ khách]
+@enduml

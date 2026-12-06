@@ -1,0 +1,26 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #405D50
+title Đơn hàng dùng nguyên liệu
+[*] --> PENDING : Đặt thành công
+PENDING --> PAYMENT_FAILED : Bị từ chối
+PAYMENT_FAILED --> PAYMENT_FAILED : Thử lại bị từ chối
+PENDING --> PAID : Thu trong hạn
+PAYMENT_FAILED --> PAID : Thử lại thành công trong hạn
+PENDING --> EXPIRED : Hết 10 phút
+PAYMENT_FAILED --> EXPIRED : Hết 10 phút
+PENDING --> CANCELLED : Hủy hợp lệ
+PAYMENT_FAILED --> CANCELLED : Hủy hợp lệ
+PAID --> CANCELLED : Hoàn trước khi pha
+PAID --> PREPARING : Bắt đầu pha
+PREPARING --> READY : Đã pha xong
+READY --> COMPLETED : Mã nhận đúng
+COMPLETED --> [*]
+CANCELLED --> [*]
+EXPIRED --> [*]
+note right of COMPLETED
+Hoàn sau bàn giao giữ trạng thái đơn.
+Khoản hoàn ghi riêng trên giao dịch.
+end note
+@enduml
