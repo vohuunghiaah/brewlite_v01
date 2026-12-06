@@ -10,6 +10,7 @@ interface CheckoutScreenProps {
   orderId: number;
   expiresAt?: string | null;
   displayDeadline?: number;
+  paymentMode?: "sandbox" | "disabled";
   totalAmount: number;
   pickupMethod: "AT_COUNTER" | "AT_TABLE";
   onPickupMethodChange: (val: "AT_COUNTER" | "AT_TABLE") => void;
@@ -31,6 +32,7 @@ export default function CheckoutScreen({
   orderId,
   expiresAt,
   displayDeadline,
+  paymentMode,
   totalAmount,
   pickupMethod,
   onPickupMethodChange,
@@ -65,7 +67,7 @@ export default function CheckoutScreen({
     {
       id: "VIETQR",
       title: "VietQR / Napas247",
-      sub: "Chuyển khoản VietQR / Napas247 tức thì",
+      sub: "Mô phỏng chuyển khoản VietQR / Napas247",
       icon: (
         <div className="w-9 h-9 rounded-xl bg-[#0065AC] text-white flex items-center justify-center font-black text-[10px] leading-tight text-center shrink-0">
           Viet<br />QR
@@ -75,7 +77,7 @@ export default function CheckoutScreen({
     {
       id: "MOMO",
       title: "Ví MoMo",
-      sub: "Quét mã QR thanh toán qua ứng dụng MoMo",
+      sub: "Mô phỏng ví điện tử MoMo",
       icon: (
         <div className="w-9 h-9 rounded-xl bg-[#AE2070] text-white flex items-center justify-center font-black text-sm shrink-0">
           M
@@ -85,7 +87,7 @@ export default function CheckoutScreen({
     {
       id: "CARD",
       title: "Thẻ quốc tế",
-      sub: "Visa / Mastercard / JCB qua cổng thanh toán",
+      sub: "Mô phỏng thanh toán bằng thẻ",
       icon: (
         <div className="w-9 h-9 rounded-xl bg-[#1A1F71] text-[#FFB511] flex items-center justify-center font-black text-xs italic shrink-0">
           VISA
@@ -143,6 +145,10 @@ export default function CheckoutScreen({
               <span>{paymentError}</span>
             </div>
           )}
+
+          <p role="status" className="rounded-xl bg-[#faf6f0] p-3 text-sm text-[#573525]">
+            {paymentMode === "disabled" ? "Cửa hàng chưa bật cổng thanh toán." : "Thanh toán thử nghiệm. Số tiền hiển thị là giao dịch mô phỏng."}
+          </p>
 
           {/* Total Amount Card */}
           <div className="bg-[#FAF6F0] border border-[#EFE8DF] rounded-2xl p-4 flex items-center justify-between">
@@ -394,7 +400,7 @@ export default function CheckoutScreen({
           <div className="pt-2">
             <button
               type="button"
-              disabled={processing || seconds === 0}
+              disabled={processing || seconds === 0 || paymentMode === "disabled"}
               onClick={onConfirmPayment}
               className="w-full bg-[#C28D58] hover:bg-[#3D261D] text-white py-3.5 rounded-2xl font-bold text-sm transition-all duration-200 shadow-md active:scale-95 disabled:opacity-50 flex items-center justify-center gap-2"
             >

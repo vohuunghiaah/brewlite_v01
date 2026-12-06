@@ -13,6 +13,7 @@ import { Payment, PaymentMethod, PaymentStatus } from './entities/payment.entity
 import { Order, OrderStatus } from '../orders/entities/order.entity';
 import { Product } from '../products/entities/product.entity';
 import { CreatePaymentDto, PickupMethod } from './dto/create-payment.dto';
+import { PAYMENT_PROVIDER } from './payment-provider';
 import { MockPaymentGateway } from './mock-payment-gateway.service';
 
 describe('PaymentsService - Mock Payment & OCC Concurrency Acceptance Tests (UC-10)', () => {
@@ -84,6 +85,7 @@ describe('PaymentsService - Mock Payment & OCC Concurrency Acceptance Tests (UC-
     occAffectedRows = 1;
 
     paymentRepository = {
+      update: jest.fn().mockResolvedValue({ affected: 1 }),
       findOne: jest.fn().mockResolvedValue(null),
       find: jest.fn().mockResolvedValue([]),
       create: jest.fn((dto) => dto as Payment),
@@ -144,6 +146,7 @@ describe('PaymentsService - Mock Payment & OCC Concurrency Acceptance Tests (UC-
       providers: [
         PaymentsService,
         MockPaymentGateway,
+        { provide: PAYMENT_PROVIDER, useExisting: MockPaymentGateway },
         {
           provide: getRepositoryToken(Payment),
           useValue: paymentRepository,

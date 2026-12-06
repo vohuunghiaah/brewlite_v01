@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Clock, RotateCcw, Package, Bell } from "lucide-react";
+import PaymentHistory from "./PaymentHistory";
 import { formatVND } from "./Header";
 
 export interface OrderHistoryDetailItem {
@@ -27,6 +28,7 @@ export interface OrderHistoryDetailItem {
 export interface OrderHistoryItem {
   expiresAt?: string | null;
   serverTime?: string;
+  paymentMode?: "sandbox" | "disabled";
   payable?: boolean;
   id: number;
   orderCode: string | null;
@@ -44,6 +46,7 @@ export interface OrderHistoryItem {
 }
 
 interface OrderHistoryProps {
+  paymentHistory?: { apiUrl: string; token: string };
   orders: OrderHistoryItem[];
   loading: boolean;
   error?: string;
@@ -58,6 +61,7 @@ interface OrderHistoryProps {
 }
 
 export default function OrderHistory({
+  paymentHistory,
   orders,
   loading,
   error,
@@ -392,6 +396,7 @@ export default function OrderHistory({
                   </div>
 
                   {/* Expanded Customization Details Breakdown */}
+                  {isExpanded && paymentHistory && <PaymentHistory {...paymentHistory} orderId={order.id} />}
                   {isExpanded && (
                     <div className="bg-[#FAF6F0] rounded-xl p-3 my-2 text-xs space-y-2 animate-fade-in">
                       <p className="font-extrabold text-[#3D261D]">Chi tiết đồ uống:</p>

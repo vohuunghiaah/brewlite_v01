@@ -4,7 +4,9 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  Inject,
   Injectable,
+  ServiceUnavailableException,
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -16,7 +18,8 @@ import { assertOrderTransition } from '../orders/state-machine/order-state-machi
 import { Product } from '../products/entities/product.entity';
 import { CreatePaymentDto, PickupMethod } from './dto/create-payment.dto';
 import { Payment, PaymentStatus } from './entities/payment.entity';
-import { MockPaymentGateway } from './mock-payment-gateway.service';
+import { PAYMENT_PROVIDER, sandboxControlsEnabled, sandboxEnabled } from './payment-provider';
+import type { PaymentProvider } from './payment-provider';
 
 export class OccCompensationNeededException extends Error {
   constructor(message: string) {
@@ -47,7 +50,7 @@ export class PaymentsService {
     @InjectRepository(Product)
     private readonly productRepository: Repository<Product>,
     private readonly dataSource: DataSource,
-    private readonly mockGateway: MockPaymentGateway,
+    @Inject(PAYMENT_PROVIDER) private readonly provider: PaymentProvider,
   ) {}
 
   public validateIdempotencyKeyFormat(key: string): void {
@@ -99,6 +102,8 @@ export class PaymentsService {
     dto: CreatePaymentDto,
     userId: number,
   ): Promise<PaymentProcessResult> {
+    if (!sandboxEnabled()) throw new ServiceUnavailableException('Cửa hàng chưa bật cổng thanh toán.');
+    if (dto.mockOutcome && !sandboxControlsEnabled()) throw new BadRequestException('Điều khiển mô phỏng thanh toán chưa được bật.');
     const idempotencyKey = dto.idempotencyKey;
     if (!idempotencyKey) {
       throw new BadRequestException('Idempotency-Key là bắt buộc.');
@@ -106,7 +111,7 @@ export class PaymentsService {
     this.validateIdempotencyKeyFormat(idempotencyKey);
 
     const payloadHash = this.computePayloadHash(userId, dto);
-    const merchantReference = `BL-REF-${dto.orderId}-${idempotencyKey.replace(/-/g, '').slice(0, 16)}`;
+    const newReference = `BL-REF-${dto.orderId}-${idempotencyKey.toLowerCase()}`;
 
     // 1. Kiểm tra Idempotency trước transaction (FR-08 & EX-08 & FIX-10)
     let paymentAttempt = await this.paymentRepository.findOne({
@@ -278,7 +283,7 @@ export class PaymentsService {
               status: PaymentStatus.PENDING,
               idempotencyKey,
               transactionId: null,
-              merchantReference,
+              merchantReference: newReference,
               buzzerCode: null,
               refundKey: null,
               payloadHash,
@@ -327,13 +332,14 @@ export class PaymentsService {
 
     // 3. Gọi cổng thanh toán giả lập BÊN NGOÀI DATABASE TRANSACTION (FIX-14 & FIX-15)
     // Không giữ DB lock hay transaction trong lúc gọi mock gateway
-    let gwResult = await this.mockGateway.queryTransaction(merchantReference);
+    const merchantReference = paymentAttempt.merchantReference ?? newReference;
+    let gwResult = await this.provider.queryTransaction(merchantReference);
     if (!gwResult) {
-      gwResult = await this.mockGateway.charge({
+      gwResult = await this.provider.charge({
         merchantReference,
         amount: dto.amount,
         method: dto.method,
-        mockOutcome: dto.mockOutcome,
+        mockOutcome: sandboxControlsEnabled() ? dto.mockOutcome : 'PENDING',
       });
     }
 
@@ -368,8 +374,13 @@ export class PaymentsService {
 
     // 5. Xử lý kết quả Gateway PENDING (EX-07 / FIX-11)
     if (gwResult.status === 'PENDING') {
+      const update = await this.paymentRepository.update(
+        { id: paymentAttempt.id, status: PaymentStatus.PENDING },
+        { transactionId: gwResult.transactionId },
+      );
+      if (update.affected === 0) return this.reconcilePayment(idempotencyKey, userId);
       paymentAttempt.transactionId = gwResult.transactionId;
-      const savedPending = await this.paymentRepository.save(paymentAttempt);
+      const savedPending = paymentAttempt;
       const order =
         paymentAttempt.order ||
         (await this.orderRepository.findOne({
@@ -443,7 +454,7 @@ export class PaymentsService {
 
   // Reconciliation may have committed this transaction before the gateway reply arrives.
   private async readSettledPayment(manager: EntityManager, order: Order, paymentId: number) {
-    if (order.status !== OrderStatus.PAID) return null;
+    if (![OrderStatus.PAID,OrderStatus.PREPARING,OrderStatus.READY,OrderStatus.COMPLETED].includes(order.status as OrderStatus)) return null;
     const payment = await manager.findOne(Payment, {
       where: { id: paymentId, orderId: order.id, status: PaymentStatus.SUCCESS },
       relations: { order: true },
@@ -550,6 +561,9 @@ export class PaymentsService {
           where: { idempotencyKey },
         });
 
+        if (paymentRecord?.status === PaymentStatus.REFUNDED) {
+          return { pendingRefundPayment: paymentRecord, currentOrder: order! };
+        }
         if (paymentRecord) {
           paymentRecord.status = PaymentStatus.REFUND_PENDING;
           paymentRecord.refundKey = refundKey;
@@ -575,8 +589,12 @@ export class PaymentsService {
       },
     );
 
-    // 2. Gọi mockGateway.refund() BÊN NGOÀI TX3 (FIX-16 & FIX-24: không giữ DB transaction hay lock)
-    const refundResult = await this.mockGateway.refund({
+    if (pendingRefundPayment.status === PaymentStatus.REFUNDED) {
+      return { payment: pendingRefundPayment, order: currentOrder };
+    }
+
+    // 2. Gọi provider.refund() BÊN NGOÀI TX3 (FIX-16 & FIX-24: không giữ DB transaction hay lock)
+    const refundResult = await this.provider.refund({
       merchantReference,
       refundKey,
       amount: dto.amount,
@@ -625,6 +643,7 @@ export class PaymentsService {
   ): Promise<PaymentProcessResult> {
     this.validateIdempotencyKeyFormat(idempotencyKey);
 
+    if (!sandboxEnabled()) throw new ServiceUnavailableException('Cửa hàng chưa bật cổng thanh toán.');
     const payment = await this.paymentRepository.findOne({
       where: { idempotencyKey },
       relations: { order: true },
@@ -675,7 +694,7 @@ export class PaymentsService {
 
     // Xử lý hoàn tất trạng thái REFUND_PENDING (FIX-16)
     if (payment.status === PaymentStatus.REFUND_PENDING) {
-      const refundResult = await this.mockGateway.refund({
+      const refundResult = await this.provider.refund({
         merchantReference: payment.merchantReference!,
         refundKey: payment.refundKey!,
         amount: Number(payment.amount),
@@ -716,7 +735,7 @@ export class PaymentsService {
     }
 
     // Tra cứu trạng thái thực tế từ Mock Gateway bên ngoài DB lock (FIX-11 & FIX-15)
-    const gwResult = await this.mockGateway.queryTransaction(
+    const gwResult = await this.provider.queryTransaction(
       payment.merchantReference ?? '',
     );
 
@@ -852,7 +871,7 @@ export class PaymentsService {
    * Sử dụng QueryRunner giữ một kết nối duy nhất cho toàn bộ thời gian giữ session-level advisory lock (FIX-23).
    */
   async reconcilePendingPayments(): Promise<{ reconciledCount: number }> {
-    if (this.isReconcilingGlobal) {
+    if (!sandboxEnabled() || this.isReconcilingGlobal) {
       return { reconciledCount: 0 };
     }
     this.isReconcilingGlobal = true;
@@ -935,6 +954,16 @@ export class PaymentsService {
     } finally {
       this.isReconcilingGlobal = false;
     }
+  }
+
+  async timeline(orderId: number, userId: number) {
+    const order = await this.orderRepository.findOneBy({ id: orderId, userId });
+    if (!order) throw new NotFoundException('Không tìm thấy đơn hàng.');
+    return this.dataSource.query(`SELECT p.id,p.amount,p.status,p.method,p."createdAt",
+      coalesce(jsonb_agg(jsonb_build_object('status',h.status,'occurredAt',h.occurred_at)
+        ORDER BY h.id) FILTER (WHERE h.id IS NOT NULL), '[]') AS events
+      FROM payments p LEFT JOIN payment_status_history h ON h.payment_id=p.id
+      WHERE p."orderId"=$1 AND p."userId"=$2 GROUP BY p.id ORDER BY p.id DESC`, [orderId,userId]);
   }
 
   async findByOrder(orderId: number, userId: number): Promise<Payment[]> {
