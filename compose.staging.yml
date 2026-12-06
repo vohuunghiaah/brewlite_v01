@@ -64,6 +64,7 @@ services:
         max-file: "3"
 
   api:
+    stop_grace_period: 35s
     image: ${API_IMAGE_REF:-${API_IMAGE:-ghcr.io/vohuunghiaah/brewlite_v01-api}:${API_IMAGE_TAG:-${IMAGE_TAG:-latest}}}
     container_name: ${API_CONTAINER:-brewlite-v01-staging-api}
     restart: unless-stopped
@@ -90,8 +91,9 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a separate v01 staging value}
       JWT_SECRET: ${JWT_SECRET:?Set a separate v01 staging value}
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-1d}
-      FRONTEND_URL: ${FRONTEND_URL:-https://${DOMAIN:-localhost}}
-      CATALOG_ADMIN_KEY: ${CATALOG_ADMIN_KEY:-}
+      FRONTEND_URL: ${FRONTEND_URL:-https://localhost:28443}
+      # Legacy shared-key catalog mutations stay disabled in release images.
+      CATALOG_ADMIN_KEY: ""
     networks:
       - brewlite-internal
     # No public port exposed; internal access only

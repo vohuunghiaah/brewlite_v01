@@ -1,6 +1,6 @@
 # Phase 11 · Bảo mật HTTP và xác thực
 
-**Acceptance Status: PARTIAL.** Chờ kết quả xác thực proxy, kiểm tra bảo mật và hồi quy trên CI.
+**Acceptance Status: PASS.** [PR #50](https://github.com/vohuunghiaah/brewlite_v01/pull/50) tại `55b89b4646236ed3b62aa3281adf77d59733cca6` đạt [4/4 nhóm kiểm tra](https://github.com/vohuunghiaah/brewlite_v01/actions/runs/47684853192). Caddy xác thực được cấu hình lọc nhật ký. Các giới hạn vận hành được ghi riêng phía dưới.
 
 | Hạng mục | Kết quả |
 |---|---|

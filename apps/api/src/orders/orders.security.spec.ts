@@ -38,7 +38,7 @@ describe('Orders Security & Anti-IDOR (Integration Tests)', () => {
   ];
 
   const mockOrdersUser1: Order[] = [
-    {
+    Object.assign(new Order(), {
       id: 101,
       orderCode: '#BL-1001',
       userId: 1,
@@ -51,7 +51,8 @@ describe('Orders Security & Anti-IDOR (Integration Tests)', () => {
       tableNumber: null,
       createdAt: new Date('2026-11-20T10:00:00Z'),
       items: [
-        {
+        Object.assign(new OrderItem(), {
+          orderId: 101,
           id: 1,
           productId: 1,
           productName: 'Cà phê Phin',
@@ -60,9 +61,9 @@ describe('Orders Security & Anti-IDOR (Integration Tests)', () => {
           quantity: 1,
           unitPrice: '45000.00',
           subtotal: '45000.00',
-        } as OrderItem,
+        }),
       ],
-    } as Order,
+    }),
   ];
 
   const mockOrdersUser2: Order[] = [

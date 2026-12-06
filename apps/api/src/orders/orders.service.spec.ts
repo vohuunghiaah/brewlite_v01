@@ -11,9 +11,9 @@ import { CreateOrderDto } from './dto/create-order.dto';
 
 describe('OrdersService - Customization & Cart Acceptance Tests', () => {
   let service: OrdersService;
-  let orderRepository: jest.Mocked<Partial<Repository<Order>>>;
+  let orderRepository: Record<'find' | 'findOne' | 'existsBy' | 'create' | 'save', jest.Mock>;
   let productRepository: jest.Mocked<Partial<Repository<Product>>>;
-  let dataSource: jest.Mocked<Partial<DataSource>>;
+  let dataSource: { query: jest.Mock; transaction: jest.Mock };
 
   const mockProductLatte = {
     id: 1,
@@ -36,8 +36,8 @@ describe('OrdersService - Customization & Cart Acceptance Tests', () => {
       find: jest.fn(),
       findOne: jest.fn(),
       existsBy: jest.fn().mockResolvedValue(false),
-      create: jest.fn((dto) => dto as Order),
-      save: jest.fn((entity) => Promise.resolve(Object.assign({ id: 101 }, entity) as Order)),
+      create: jest.fn((dto: Partial<Order>) => Object.assign(new Order(), dto)),
+      save: jest.fn((entity: Partial<Order>) => Promise.resolve(Object.assign(new Order(), { id: 101 }, entity))),
     };
 
     productRepository = {
