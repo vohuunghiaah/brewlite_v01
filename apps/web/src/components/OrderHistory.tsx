@@ -40,6 +40,7 @@ export interface OrderHistoryItem {
   customerPhone: string;
   note: string | null;
   totalAmount: string | number;
+  refundedAmount?: string | number;
   pointsSpent?: number;
   pointRate?: number;
   promotionCode?: string | null;
@@ -388,6 +389,7 @@ export default function OrderHistory({
                     </span>
                   </div>
 
+                  {Number(order.refundedAmount)>0 && <p className="text-sm">Đã hoàn {formatVND(Number(order.refundedAmount))}</p>}
                   {!!order.pointsSpent && <p className="text-sm">Đã đổi {order.pointsSpent} điểm · Giảm {formatVND(order.pointsSpent * Number(order.pointRate))}</p>}
                   {order.promotionCode && <p className="text-sm">Mã {order.promotionCode} · Giảm {formatVND(Number(order.discountAmount))}</p>}
                   {/* Items summary */}

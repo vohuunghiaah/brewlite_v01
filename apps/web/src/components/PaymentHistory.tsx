@@ -8,6 +8,7 @@ interface Attempt {
   id: number;
   status: Status;
   amount: string;
+  refundStatus?: "QUEUED"|"CONFIRMED"|"DECLINED"|null;
   method: string;
   events: { status: Status; occurredAt: string }[];
 }
@@ -41,7 +42,9 @@ export default function PaymentHistory({ apiUrl, token, orderId }: { apiUrl: str
       : !attempts.length ? <p>Đơn chưa có giao dịch.</p>
       : attempts.map(attempt => <div key={attempt.id} className="mt-3">
         <p className="font-semibold">Giao dịch #{attempt.id} · {formatVND(Number(attempt.amount))} · {labels[attempt.status]}</p>
-        <ul>{attempt.events.map((event, index) => <li key={index}>
+        <ul>{attempt.refundStatus==="QUEUED" && <li>Yêu cầu hoàn tiền đang chờ đối soát.</li>}
+        {attempt.refundStatus==="DECLINED" && <li>Cổng từ chối yêu cầu hoàn tiền.</li>}
+        {attempt.events.map((event, index) => <li key={index}>
           <time dateTime={event.occurredAt}>{dateTime.format(new Date(event.occurredAt))}</time> · {labels[event.status]}
         </li>)}</ul>
       </div>)}

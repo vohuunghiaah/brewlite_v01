@@ -88,3 +88,20 @@ Khuyến mãi đạt bốn job CI trong [PR #36](https://github.com/vohuunghiaah
 | Vận hành | Quản trị đặt tỷ lệ trước khi cho đổi. Số dư âm do thu hồi điểm đã tiêu được hiển thị. Đơn lịch sử thiếu chứng từ cần đối chiếu. Đã so đủ 57 refs ASM2. |
 
 Xem [quy tắc, migration và trình tự ghi sổ](../architecture/adr/010-loyalty.md).
+
+[PR #38](https://github.com/vohuunghiaah/brewlite_v01/pull/38) với commit `c4ab66d5947b86b513031fca1ef6f4f371543b97` có [CI theo commit](https://github.com/vohuunghiaah/brewlite_v01/actions/runs/47675887909). Lần CI trước phát hiện bài test chỉnh size chọn chung mọi combobox trong giỏ. Đã gắn thao tác vào tên truy cập Size và chạy lại Chromium thành công.
+
+## Tra giao dịch và phê duyệt hoàn tiền
+
+| Hạng mục | Kết quả |
+|---|---|
+| Trước thay đổi | Đã có bồi hoàn tự động khi có xung đột hoặc thu muộn. Thiếu phê duyệt hoàn tiền cho khoản bán hợp lệ. |
+| API | GET /store/transactions phân trang và lọc theo số đơn. POST /store/transactions/:id/refund ghi quản trị, lý do và UUID. Khoản cần hoàn lấy từ payment. Lịch sử khách hiển thị yêu cầu đang đối soát hoặc bị từ chối. |
+| Database | StoreRefunds1796516400000 lưu phê duyệt, khóa cổng, kết quả, thời gian và tiền đã hoàn trên đơn. Chỉ một yêu cầu đang xử lý hoặc thành công cho mỗi khoản thu. |
+| Quyền và giao diện | Chỉ ADMIN có quyền tra cứu, phê duyệt. /store yêu cầu xác nhận số tiền cụ thể. Nhân viên không thể nhận hoặc bắt đầu pha khi có yêu cầu mở. |
+| Kiểm chứng | Hai quản trị gửi đồng thời chỉ có một khoản hoàn 30.000 đ. Đơn trước pha chuyển CANCELLED, không cộng ngược nguyên liệu đã xuất. Đơn đã giao giữ COMPLETED sau hoàn. Chromium tra đơn, nhập lý do và xác nhận hoàn. Mô phỏng yêu cầu bền vững chờ cổng, cổng từ chối và yêu cầu mới thành công. Lịch sử, actor, giấy xác nhận hoàn và bút toán BrewPoints khớp. |
+| Hồi quy | 151/151 API, 80/80 web component, 14/14 web unit. Build, lint đạt. API còn tám cảnh báo kế thừa. Chạy thêm luồng giỏ tài khoản bằng Chromium và luồng đổi điểm/hoàn điểm qua API quản trị. |
+| Tệp | Payments module, worker hoàn tiền, store-operations, order entity, timeline, TransactionPanel, AccountScreen, OrderHistory, migration, Postman và hai bài E2E về điểm/hoàn tiền. |
+| Giới hạn | Chỉ hoàn toàn bộ, trước pha hoặc sau bàn giao. Cổng sandbox trong thử nghiệm. Kho thực tế phải kiểm kê nếu cần nhập lại nguyên liệu. Có 57 refs ASM2 khớp bản ghi ban đầu. |
+
+Xem [trình tự phê duyệt, đối soát và xác nhận](../architecture/adr/011-store-refunds.md).
