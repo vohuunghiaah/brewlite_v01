@@ -16,8 +16,11 @@
  * - Masks all sensitive credentials in output logs.
  */
 
+import { pipeline } from 'node:stream/promises';
+import { once } from 'node:events';
+import { validateBackupFile } from './restore-db.mjs';
 import { spawn, execFileSync } from 'node:child_process';
-import { createWriteStream, existsSync, mkdirSync, statSync, rmSync, chmodSync, openSync, readSync, closeSync, readFileSync } from 'node:fs';
+import { createWriteStream, existsSync, mkdirSync, rmSync, chmodSync, openSync, readSync, closeSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseEnv } from './safe-env.mjs';
@@ -156,51 +159,17 @@ async function runBackup() {
   console.log(`Existing database with ${tableCount} tables detected. Initiating streaming pg_dump...`);
 
   // Step 4: Stream pg_dump directly to file handling write errors and process errors (FIX-12)
-  await new Promise((resolve, reject) => {
-    const fileStream = createWriteStream(backupFile, { mode: 0o600 });
-    let stderrChunks = [];
-    let streamFailed = false;
-
-    fileStream.on('error', (err) => {
-      streamFailed = true;
-      reject(new Error(`File stream write error: ${err.message}`));
-    });
-
-    const dumpProc = spawn('docker', [
-      'exec',
-      container,
-      'pg_dump',
-      '-U',
-      user,
-      '-d',
-      dbName,
-      '--no-owner',
-      '--no-privileges',
+  const dump = spawn('docker',['exec',container,'pg_dump','-U',user,'-d',dbName,'--no-owner','--no-privileges']);
+  let diagnostics = '';
+  dump.stderr.on('data', chunk => { diagnostics = (diagnostics + chunk.toString()).slice(-8192); });
+  try {
+    const [exit] = await Promise.all([
+      once(dump,'close'),
+      pipeline(dump.stdout,createWriteStream(backupFile,{mode:0o600,flags:'wx'})),
     ]);
-
-    dumpProc.stdout.pipe(fileStream);
-
-    dumpProc.stderr.on('data', (chunk) => {
-      stderrChunks.push(chunk);
-    });
-
-    dumpProc.on('error', (err) => {
-      streamFailed = true;
-      reject(new Error(`Failed to spawn pg_dump process: ${err.message}`));
-    });
-
-    dumpProc.on('close', (code) => {
-      fileStream.close(() => {
-        if (streamFailed) return;
-        if (code !== 0) {
-          const stderr = Buffer.concat(stderrChunks).toString('utf8');
-          reject(new Error(`pg_dump exited with error code ${code}: ${stderr}`));
-        } else {
-          resolve();
-        }
-      });
-    });
-  }).catch((err) => {
+    if (exit[0] !== 0) throw new Error('pg_dump failed: '+diagnostics);
+  } catch (err) {
+    dump.kill();
     // FIX-12: Delete incomplete or corrupted backup file
     if (existsSync(backupFile)) {
       try { rmSync(backupFile, { force: true }); } catch {}
@@ -208,22 +177,11 @@ async function runBackup() {
     console.error('❌ FAIL-CLOSED: pg_dump failed:', maskSecret(err.message));
     console.error('Migration is BLOCKED because pre-deployment backup could not be completed.');
     process.exit(1);
-  });
+  }
 
   // Step 5: Validate backup integrity using chunked header reader (FIX-12)
   try {
-    const stats = statSync(backupFile);
-    if (stats.size === 0) {
-      rmSync(backupFile, { force: true });
-      throw new Error('Generated backup file is 0 bytes (empty).');
-    }
-
-    // FIX-12: Read sample header without loading full file into memory
-    const header = readHeaderSample(backupFile, 1024);
-    if (!header.includes('PostgreSQL database dump') && !header.includes('PostgreSQL')) {
-      rmSync(backupFile, { force: true });
-      throw new Error('Backup file does not contain a valid PostgreSQL database dump header.');
-    }
+    const stats = validateBackupFile(backupFile);
 
     // Enforce 0600 file permissions
     try { chmodSync(backupFile, 0o600); } catch {}

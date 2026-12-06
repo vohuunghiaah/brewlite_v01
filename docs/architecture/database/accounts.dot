@@ -1,0 +1,15 @@
+digraph brew {
+ graph [rankdir=LR, bgcolor="white", pad=0.3, nodesep=0.25, ranksep=0.85, label="Tài khoản", labelloc=t, fontsize=20, fontname="Arial"];
+ node [shape=box,style="rounded,filled",color="#7b6a59",fontname="Arial",fontsize=11];
+ edge [color="#887f78",fontname="Arial",fontsize=9,arrowsize=0.65];
+ "account_role_history" [fillcolor="#fff4df", label="account_role_history\nPK (id)"];
+ "admin_profile_changes" [fillcolor="#fff4df", label="admin_profile_changes\nPK (id)"];
+ "password_reset_requests" [fillcolor="#fff4df", label="password_reset_requests\nPK (id)"];
+ "recovery_request_limits" [fillcolor="#fff4df", label="recovery_request_limits\nPK (bucket)"];
+ "users" [fillcolor="#fff4df", label="users\nPK (id)"];
+ "account_role_history" -> "users" [label="actor_id"];
+ "account_role_history" -> "users" [label="subject_id"];
+ "admin_profile_changes" -> "users" [label="actor_id"];
+ "admin_profile_changes" -> "users" [label="subject_id"];
+ "password_reset_requests" -> "users" [label="user_id"];
+}

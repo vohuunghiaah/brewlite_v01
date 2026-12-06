@@ -1,0 +1,29 @@
+digraph brew {
+ graph [rankdir=LR, bgcolor="white", pad=0.3, nodesep=0.25, ranksep=0.85, label="Kho", labelloc=t, fontsize=20, fontname="Arial"];
+ node [shape=box,style="rounded,filled",color="#7b6a59",fontname="Arial",fontsize=11];
+ edge [color="#887f78",fontname="Arial",fontsize=9,arrowsize=0.65];
+ "ingredient_changes" [fillcolor="#fff4df", label="ingredient_changes\nPK (id)"];
+ "ingredient_lots" [fillcolor="#fff4df", label="ingredient_lots\nPK (id)"];
+ "ingredient_movements" [fillcolor="#fff4df", label="ingredient_movements\nPK (id)"];
+ "ingredients" [fillcolor="#fff4df", label="ingredients\nPK (id)"];
+ "order_ingredient_reservations" [fillcolor="#fff4df", label="order_ingredient_reservations\nPK (order_id, ingredient_id)"];
+ "order_lot_allocations" [fillcolor="#fff4df", label="order_lot_allocations\nPK (order_id, ingredient_id, lot_id)"];
+ "orders" [fillcolor="#eaeaea", label="orders\nPK (id)"];
+ "supplier_changes" [fillcolor="#fff4df", label="supplier_changes\nPK (id)"];
+ "suppliers" [fillcolor="#fff4df", label="suppliers\nPK (id)"];
+ "users" [fillcolor="#eaeaea", label="users\nPK (id)"];
+ "ingredient_changes" -> "users" [label="actor_id"];
+ "ingredient_changes" -> "ingredients" [label="ingredient_id"];
+ "ingredient_lots" -> "ingredients" [label="ingredient_id"];
+ "ingredient_movements" -> "users" [label="actor_id"];
+ "ingredient_movements" -> "ingredients" [label="ingredient_id"];
+ "ingredient_movements" -> "orders" [label="order_id"];
+ "ingredient_movements" -> "suppliers" [label="supplier_id"];
+ "ingredient_movements" -> "ingredient_lots" [label="ingredient_id, lot_id"];
+ "order_ingredient_reservations" -> "ingredients" [label="ingredient_id"];
+ "order_ingredient_reservations" -> "orders" [label="order_id"];
+ "order_lot_allocations" -> "ingredient_lots" [label="ingredient_id, lot_id"];
+ "order_lot_allocations" -> "order_ingredient_reservations" [label="order_id, ingredient_id"];
+ "supplier_changes" -> "users" [label="actor_id"];
+ "supplier_changes" -> "suppliers" [label="supplier_id"];
+}

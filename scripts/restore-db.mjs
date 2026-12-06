@@ -198,9 +198,9 @@ async function runRestore() {
       const psqlProc = spawn('docker', [
         'exec', '-i', container,
         'psql', '-U', user, '-d', targetDbArg,
-        '-v', 'ON_ERROR_STOP=1'
+        '-v', 'ON_ERROR_STOP=1', '--single-transaction', '-f', '-'
       ], {
-        stdio: ['pipe', 'pipe', 'pipe']
+        stdio: ['pipe', 'ignore', 'pipe']
       });
 
       let stderrData = '';
@@ -209,6 +209,10 @@ async function runRestore() {
       });
 
       const fileStream = createReadStream(backupFile);
+      psqlProc.stdin.on('error', err => {
+        fileStream.destroy();
+        if (err.code !== 'EPIPE') reject(err);
+      });
       fileStream.pipe(psqlProc.stdin);
 
       fileStream.on('error', err => {

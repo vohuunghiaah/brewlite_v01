@@ -1,0 +1,22 @@
+digraph brew {
+ graph [rankdir=LR, bgcolor="white", pad=0.3, nodesep=0.25, ranksep=0.85, label="Giỏ và checkout", labelloc=t, fontsize=20, fontname="Arial"];
+ node [shape=box,style="rounded,filled",color="#7b6a59",fontname="Arial",fontsize=11];
+ edge [color="#887f78",fontname="Arial",fontsize=9,arrowsize=0.65];
+ "cart_imports" [fillcolor="#fff4df", label="cart_imports\nPK (user_id, import_id)"];
+ "cart_items" [fillcolor="#fff4df", label="cart_items\nPK (id)"];
+ "carts" [fillcolor="#fff4df", label="carts\nPK (user_id)"];
+ "checkout_sessions" [fillcolor="#fff4df", label="checkout_sessions\nPK (id)"];
+ "order_cart_lines" [fillcolor="#fff4df", label="order_cart_lines\nPK (order_id, line_id)"];
+ "order_checkout_keys" [fillcolor="#fff4df", label="order_checkout_keys\nPK (user_id, request_key)"];
+ "orders" [fillcolor="#eaeaea", label="orders\nPK (id)"];
+ "products" [fillcolor="#eaeaea", label="products\nPK (id)"];
+ "users" [fillcolor="#eaeaea", label="users\nPK (id)"];
+ "cart_imports" -> "carts" [label="user_id"];
+ "cart_items" -> "products" [label="product_id"];
+ "cart_items" -> "carts" [label="user_id"];
+ "carts" -> "users" [label="user_id"];
+ "checkout_sessions" -> "orders" [label="order_id"];
+ "checkout_sessions" -> "users" [label="user_id"];
+ "order_cart_lines" -> "orders" [label="order_id"];
+ "order_checkout_keys" -> "checkout_sessions" [label="user_id, session_id"];
+}
