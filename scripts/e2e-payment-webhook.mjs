@@ -95,7 +95,15 @@ try {
     localStorage.setItem('brewlite_user',JSON.stringify(auth.user));
   },buyer);
   await page.goto(cfg.webUrl+'/menu#orders');
-  await page.getByRole('button',{name:/Chi tiết/}).first().click();
+  const ticket=await (await api('/orders/'+first.id,buyer.accessToken)).json();
+  const card=page.getByRole('article',{name:ticket.orderCode,exact:true});
+  const details=card.getByRole('button',{name:/Chi tiết/});
+  const [historyResponse]=await Promise.all([
+    page.waitForResponse(response=>new URL(response.url()).pathname===timeline),
+    details.click(),
+  ]);
+  assert.equal(historyResponse.status(),200);
+  assert.deepEqual((await historyResponse.json()).map(item=>item.id),[retry.id,failed.id]);
   const region=page.getByRole('region',{name:'Lịch sử thanh toán đơn #'+first.id});
   await region.getByText('Giao dịch #'+retry.id+' ·', { exact:false }).waitFor();
   await region.getByText('Giao dịch #'+failed.id+' ·', { exact:false }).waitFor();
