@@ -1342,7 +1342,7 @@ export default function MenuPage() {
       {/* 2. Main Body: Switch according to activeNav */}
       <main className="flex-1">
         {optionsFailed && <p role="alert" className="mx-auto max-w-6xl p-4">Chưa tải được size và topping. <button className="underline" onClick={refreshProducts}>Tải lại thực đơn</button></p>}
-        {user && authToken && <OrderExpiryNotices key={user.id} apiUrl={API_URL} token={authToken} onExpired={handleExpiredOrders} />}
+        {user && authToken && <OrderExpiryNotices key={`expiry-notices-${user.id}`} apiUrl={API_URL} token={authToken} onExpired={handleExpiredOrders} />}
         {activeNav === "home" && (
           <HomeScreen
             products={products}
