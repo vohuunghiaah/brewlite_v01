@@ -61,6 +61,12 @@ export class Order {
   })
   totalAmount: string;
 
+  @Column({name:'points_spent',type:'integer',default:0,update:false})
+  pointsSpent: number;
+
+  @Column({name:'point_rate',type:'integer',default:0,update:false})
+  pointRate: number;
+
   @Column({name:'promotion_code',type:'varchar',length:32,nullable:true,update:false})
   promotionCode: string | null;
 

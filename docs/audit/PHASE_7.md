@@ -1,6 +1,6 @@
 # Phase 7 · Nghiệp vụ tại cửa hàng
 
-**Acceptance Status: PARTIAL.** Đã triển khai luồng nhân viên và bàn giao. Đã bổ sung hồ sơ liên hệ, hủy đơn chưa thu tiền và khôi phục mật khẩu. Đã tích hợp khuyến mãi vào checkout. Quản trị đã có báo cáo doanh thu, giá vốn, lợi nhuận gộp, tồn và món bán chạy. Danh mục, nhà cung cấp, điểm thành viên và một số nghiệp vụ quản trị còn công việc riêng.
+**Acceptance Status: PARTIAL.** Đã triển khai luồng nhân viên và bàn giao. Đã bổ sung hồ sơ liên hệ, hủy đơn chưa thu tiền và khôi phục mật khẩu. Đã tích hợp khuyến mãi vào checkout. Quản trị đã có báo cáo doanh thu, giá vốn, lợi nhuận gộp, tồn và món bán chạy. Sổ điểm đã hỗ trợ tích, đổi, trả và điều chỉnh. Danh mục, nhà cung cấp và một số nghiệp vụ quản trị còn công việc riêng.
 
 [PR #34](https://github.com/vohuunghiaah/brewlite_v01/pull/34) tại `c77aa1d680f8847557dd13a22881b7ffc2952814` đã đạt cả bốn [job CI](https://github.com/vohuunghiaah/brewlite_v01/actions/runs/47669377371), gồm kiểm thử bàn giao trên Chromium.
 
@@ -71,3 +71,20 @@ Xem [quy tắc tính tiền và trình tự khóa](../architecture/adr/008-promo
 | ASM2 | So đủ 57 refs nguồn với bản ghi Phase 0. |
 
 Xem [định nghĩa chỉ tiêu và luồng dữ liệu](../architecture/adr/009-store-reports.md).
+
+Khuyến mãi đạt bốn job CI trong [PR #36](https://github.com/vohuunghiaah/brewlite_v01/actions/runs/47674237335). Báo cáo cửa hàng tại commit `e0fc4e5274740acfdf19dbf22f897398366b06d2` của [PR #37](https://github.com/vohuunghiaah/brewlite_v01/pull/37) đạt đủ bốn [job CI](https://github.com/vohuunghiaah/brewlite_v01/actions/runs/47674732940).
+
+## Chương trình BrewPoints
+
+| Hạng mục | Kết quả |
+|---|---|
+| Trước thay đổi | Số điểm tính từ danh sách đơn đã thanh toán. Thiếu sổ điểm, hoàn điểm, đổi điểm, tỷ lệ và lý do điều chỉnh. |
+| Database | Loyalty1796516300000 thêm sổ bút toán, số dư, lịch sử tỷ lệ và snapshot đổi điểm trên đơn. Khóa duy nhất theo đơn/loại và quản trị/UUID. Backfill chỉ từ đơn đã bán có chứng từ SUCCESS khớp số tiền. |
+| API | GET /loyalty, POST /loyalty/quote, /loyalty/rate và /loyalty/adjust. Checkout thêm reward với số điểm và tiền còn phải trả. Lịch sử đơn đọc điểm từ bút toán. |
+| UI | Khách xem số dư và từng bút toán trong Tài khoản. Giỏ chọn mã hoặc điểm, hiển thị báo giá rồi mới tạo đơn. Quản trị cấu hình giá trị đổi và ghi điều chỉnh có lý do ở /store. |
+| Kiểm chứng | Điều chỉnh 10 điểm gửi hai lần chỉ ghi một lần. Hai phiên cùng dùng 10 điểm chỉ một đơn thành công. Hủy trả đủ 10 điểm. Chromium đổi 10 điểm cho đơn 35.000 đ ở tỷ lệ thử 1.000 đ/điểm, sandbox thu 25.000 đ, tích hai điểm. Khi mô phỏng xác nhận REFUNDED trực tiếp trên bản ghi giao dịch thử, sổ trả 10 và thu hồi hai điểm đúng một lần. |
+| Hồi quy | 151/151 API, 80/80 web component, 14/14 web unit. Sửa hai fixture HTTP cũ thiếu phương thức đọc sổ điểm và chạy lại toàn bộ API. Hai ứng dụng build và lint thành công. Tám cảnh báo API kế thừa. npm audit --omit=dev API báo 0. |
+| Tệp | Module cart và orders, migration, trang tài khoản/giỏ/cửa hàng, Postman, scripts/e2e-loyalty.mjs, bộ kiểm thử và ADR 010. |
+| Vận hành | Quản trị đặt tỷ lệ trước khi cho đổi. Số dư âm do thu hồi điểm đã tiêu được hiển thị. Đơn lịch sử thiếu chứng từ cần đối chiếu. Đã so đủ 57 refs ASM2. |
+
+Xem [quy tắc, migration và trình tự ghi sổ](../architecture/adr/010-loyalty.md).

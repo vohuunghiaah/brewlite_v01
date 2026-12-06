@@ -39,6 +39,10 @@ describe('Orders Endpoints (e2e / integration)', () => {
   };
 
   const mockDataSource = {
+    query: jest.fn(async (sql:string,params:number[])=>{
+      if (sql.includes('FROM loyalty_entries') && params.length===1) return [];
+      throw new Error('Unexpected account query');
+    }),
     transaction: jest.fn(async (cb: any) => {
       const manager = {
         query: async (sql:string,params:unknown[])=>{

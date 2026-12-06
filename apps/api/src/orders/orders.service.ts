@@ -15,6 +15,7 @@ import { Product } from '../products/entities/product.entity';
 
 import { sandboxEnabled } from '../payments/payment-provider';
 import { submitCheckout } from './order-checkout';
+import { pricePoints } from '../cart/loyalty-pricing';
 import { pricePromotion } from '../cart/promotion-pricing';
 import { normalizeCartLine } from '../cart/cart.service';
 import { CreateOrderDto } from './dto/create-order.dto';
@@ -46,13 +47,10 @@ export class OrdersService {
         createdAt: 'DESC',
       },
     });
-    const paidStatuses = new Set(['PAID', 'PREPARING', 'READY', 'COMPLETED']);
-    return orders.map(order => ({
-      ...order,
-      loyaltyPointsAwarded: paidStatuses.has(order.status)
-        ? Math.floor(Number(order.totalAmount) / 10000)
-        : 0,
-    }));
+    const entries:{order_id:number; earned:number}[] = orders.length ? await this.dataSource.query(
+      "SELECT order_id,sum(points)::int AS earned FROM loyalty_entries WHERE user_id=$1 AND kind IN ('EARN','REVERSE') GROUP BY order_id",[userId]) : [];
+    const earned = new Map(entries.map(entry=>[entry.order_id,entry.earned]));
+    return orders.map(order=>({...order,loyaltyPointsAwarded:earned.get(order.id) ?? 0}));
   }
 
   // Lấy chi tiết đơn hàng
@@ -106,7 +104,7 @@ export class OrdersService {
       const create=()=>this.createWithinTransaction(tx,createOrderDto,userId);
       return key ? submitCheckout(tx,userId,key,createOrderDto,create) : create();
     }).catch((error: unknown) => {
-      if (error instanceof QueryFailedError && ['BL001','BL002'].includes(error.driverError.code)) {
+      if (error instanceof QueryFailedError && ['BL001','BL002','BL005'].includes(error.driverError.code)) {
         throw new ConflictException(error.driverError.message);
       }
       throw error;
@@ -222,7 +220,11 @@ export class OrdersService {
       orderItems.push(orderItem);
     }
 
-    const promotion = createOrderDto.promotion;
+    const { promotion, reward } = createOrderDto;
+    if (reward && (promotion || createOrderDto.cartRevision === undefined)) throw new BadRequestException('Đổi điểm cần giỏ hàng đã lưu và không kết hợp với mã ưu đãi.');
+    if (reward) await manager.query('SELECT pg_advisory_xact_lock_shared(17965163,1)');
+    const redemption = reward ? await pricePoints(manager,userId,reward.points,totalCents) : null;
+    if (redemption && redemption.netCents!==reward!.netCents) throw new ConflictException('Tỷ lệ đổi điểm hoặc giá đã thay đổi. Hãy xác nhận lại.');
     if (promotion && createOrderDto.cartRevision === undefined) throw new BadRequestException('Mã ưu đãi cần giỏ hàng đã lưu.');
     const quote = promotion ? await pricePromotion(manager,promotion.code,userId,totalCents,true) : null;
     if (quote && quote.netCents !== promotion!.netCents) throw new ConflictException('Giá thanh toán đã đổi. Hãy áp dụng lại mã.');
@@ -234,7 +236,9 @@ export class OrdersService {
         customerName: createOrderDto.customerName,
         customerPhone: createOrderDto.customerPhone,
         note: createOrderDto.note,
-        totalAmount: ((quote?.netCents ?? totalCents)/100).toFixed(2),
+        totalAmount: ((redemption?.netCents ?? quote?.netCents ?? totalCents)/100).toFixed(2),
+        pointsSpent: redemption?.points ?? 0,
+        pointRate: redemption?.rate ?? 0,
         promotionCode: quote?.code ?? null,
         discountAmount: ((quote?.discountCents ?? 0)/100).toFixed(2),
         status: 'PENDING',

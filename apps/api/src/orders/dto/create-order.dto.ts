@@ -17,7 +17,14 @@ class OrderPromotion {
   @IsInt() @Min(1) @Max(999999999999) netCents: number;
 }
 
+class OrderReward {
+  @IsInt() @Min(1) @Max(1000000) points: number;
+  @IsInt() @Min(1) @Max(999999999999) netCents: number;
+}
+
 export class CreateOrderDto {
+  @IsOptional() @IsObject() @ValidateNested() @Type(() => OrderReward)
+  reward?: OrderReward;
   @IsOptional() @IsObject() @ValidateNested() @Type(() => OrderPromotion)
   promotion?: OrderPromotion;
 

@@ -16,10 +16,10 @@ function getCartItemImage(item: CartItem): string {
   return "/products/coffee-001.jpg";
 }
 
-export type PromotionQuote = { code: string; cartRevision: number; subtotalCents: number; discountCents: number; netCents: number };
+export type PromotionQuote = { code?: string; points?: number; cartRevision: number; subtotalCents: number; discountCents: number; netCents: number };
 
 interface CartDrawerProps {
-  onQuotePromotion?: (code: string) => Promise<PromotionQuote>;
+  onQuotePromotion?: (value: string, mode:"code"|"points") => Promise<PromotionQuote>;
   onEditItem?:(item:CartItem,size:CartItem["size"],toppings:string[],note:string)=>Promise<boolean>;
   cartNotice?:string;
   loadingCart?:boolean;
@@ -77,6 +77,7 @@ export default function CartDrawer({
   const [quoting,setQuoting] = useState(false);
   const signature = JSON.stringify(cartItems.map(i => [i.key,i.quantity,i.unitPrice]));
   const activeQuote = quote?.cart === signature ? quote.value : null;
+  const [mode,setMode] = useState<"code"|"points">("code");
   const [voucherCode, setVoucherCode] = useState("");
   const [voucherMessage, setVoucherMessage] = useState("");
 
@@ -104,7 +105,7 @@ export default function CartDrawer({
     setQuoting(true);
     setVoucherMessage("");
     try {
-      setQuote({value: await onQuotePromotion(voucherCode.trim()), cart:signature});
+      setQuote({value: await onQuotePromotion(voucherCode.trim(),mode), cart:signature});
     } catch (error) {
       setVoucherMessage(error instanceof Error ? error.message : "Chưa thể kiểm tra mã.");
     } finally { setQuoting(false); }
@@ -350,11 +351,15 @@ export default function CartDrawer({
               onSubmit={handleApplyVoucher} hidden={!!pendingOrder}
               className="bg-[#FAF6F0] border border-[#EFE8DF] rounded-2xl p-3 mt-4"
             >
+              {onQuotePromotion && <label className="mb-2 flex items-center gap-2 text-sm">Ưu đãi thanh toán
+                <select value={mode} disabled={quoting} onChange={e=>{setMode(e.target.value as "code"|"points");setQuote(null);setVoucherCode("");setVoucherMessage("");}}>
+                  <option value="code">Mã ưu đãi</option><option value="points">Đổi BrewPoints</option>
+                </select></label>}
               <div className="flex items-center gap-2">
                 <Tag size={16} className="text-[#C28D58] shrink-0" />
                 <input
-                  type="text"
-                  aria-label="Mã ưu đãi" placeholder="Mã ưu đãi" maxLength={32} disabled={quoting}
+                  type={mode==="code"?"text":"number"} min={1} max={1000000} step={1}
+                  aria-label={mode==="code"?"Mã ưu đãi":"Số điểm muốn đổi"} placeholder={mode==="code"?"Mã ưu đãi":"Số điểm muốn đổi"} maxLength={32} disabled={quoting}
                   value={voucherCode}
                   onChange={(e) => { setVoucherCode(e.target.value); setQuote(null); setVoucherMessage(""); }}
                   className="bg-transparent flex-1 text-xs text-[#3D261D] focus:outline-none placeholder:text-[#6B4235]/50 px-1"
@@ -366,7 +371,7 @@ export default function CartDrawer({
                   {quoting ? "Đang kiểm tra…" : "Áp dụng"}
                 </button>
               </div>
-              {activeQuote && <p role="status">Đã áp dụng {activeQuote.code}. Giảm {formatVND(activeQuote.discountCents / 100)}.</p>}
+              {activeQuote && <p role="status">Đã áp dụng {activeQuote.code ?? (activeQuote.points+" điểm")}. Giảm {formatVND(activeQuote.discountCents / 100)}.</p>}
               {quote && !activeQuote && <p role="status">Giỏ hàng đã đổi. Áp dụng lại mã hoặc xóa mã trước khi đặt.</p>}
               {voucherMessage && (
                 <p

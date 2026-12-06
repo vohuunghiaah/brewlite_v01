@@ -46,6 +46,7 @@ describe('OrdersService - Customization & Cart Acceptance Tests', () => {
     };
 
     dataSource = {
+      query: jest.fn().mockResolvedValue([]),
       transaction: jest.fn(async (cb: any) => {
         const manager = {
           getRepository: (entityClass: any) => {
@@ -247,6 +248,7 @@ describe('OrdersService - Customization & Cart Acceptance Tests', () => {
       { id: 1, status: 'PENDING', totalAmount: '60000.00', createdAt: new Date('2026-11-20T09:00:00Z') },
     ]);
 
+    dataSource.query!.mockResolvedValueOnce([{order_id:2,earned:9}]);
     const orders = await service.findAll(1);
     expect(orders).toHaveLength(2);
     expect(orders.map(order => order.loyaltyPointsAwarded)).toEqual([9, 0]);

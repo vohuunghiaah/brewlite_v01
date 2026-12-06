@@ -1,10 +1,12 @@
 "use client";
 
 import { LogOut, Coffee, Shield, Gift, HelpCircle, Package, ArrowRight } from "lucide-react";
+import { LoyaltyWallet } from "./LoyaltyWallet";
 import { formatVND } from "./Header";
 import { OrderHistoryItem } from "./OrderHistory";
 
 interface AccountScreenProps {
+  token?: string;
   user: { id: number; email: string } | null;
   isAuthenticated: boolean;
   onOpenLogin: () => void;
@@ -21,8 +23,7 @@ export default function AccountScreen({
   onOpenLogin,
   onLogout,
   orders,
-  loading,
-  error,
+  token,
   onNavigateToHistory,
 }: AccountScreenProps) {
   if (!isAuthenticated || !user) {
@@ -129,20 +130,7 @@ export default function AccountScreen({
         </div>
       </div>
 
-      {/* Points follow settled orders from the authenticated history. */}
-      <div className="bg-white border border-[#EFE8DF] rounded-2xl p-4 shadow-sm flex items-start gap-3">
-        <div className="w-9 h-9 rounded-xl bg-[#FAF6F0] flex items-center justify-center text-[#C28D58] shrink-0 mt-0.5">
-          <Gift size={18} />
-        </div>
-        <div>
-          <h3 className="font-bold text-[#3D261D] text-xs sm:text-sm">
-            Điểm BrewPoints
-          </h3>
-          <p className="text-xs text-[#6B4235] mt-0.5 leading-relaxed">
-            {error || (loading ? "Đang tải điểm…" : `${orders.reduce((sum, order) => sum + (order.loyaltyPointsAwarded ?? 0), 0)} điểm tích lũy`)}
-          </p>
-        </div>
-      </div>
+      {token && <LoyaltyWallet key={user.id} token={token} />}
 
       {/* Settings List */}
       <div className="bg-white border border-[#EFE8DF] rounded-2xl overflow-hidden shadow-sm divide-y divide-[#EFE8DF]">
