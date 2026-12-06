@@ -1,5 +1,5 @@
 import {
-  IsArray,
+  IsArray, Max, MaxLength, ArrayMaxSize,
   IsEnum,
   IsInt,
   IsOptional,
@@ -20,15 +20,15 @@ export class CreateOrderItemDto {
   size?: ProductSize;
 
   @IsOptional()
-  @IsArray()
+  @IsArray() @ArrayMaxSize(5)
   @IsString({ each: true, message: 'Tên topping phải là chuỗi' })
   toppings?: string[];
 
   @IsOptional()
-  @IsString({ message: 'Ghi chú món phải là chuỗi' })
+  @IsString({ message: 'Ghi chú món phải là chuỗi' }) @MaxLength(255)
   note?: string;
 
   @IsInt()
-  @IsPositive()
+  @IsPositive() @Max(999)
   quantity: number;
 }

@@ -1,6 +1,6 @@
 # Phase 3 · Giỏ hàng theo tài khoản
 
-**Acceptance Status: PARTIAL.** Bằng chứng CI cho nhánh được ghi nhận sau khi các job kết thúc.
+**Acceptance Status: PASS.** [PR #30](https://github.com/vohuunghiaah/brewlite_v01/pull/30) tại `bde53b05810d4973b6f75705d99027c37e90ddc7` đã qua [bốn job CI](https://github.com/vohuunghiaah/brewlite_v01/actions/runs/47618848988), gồm cả Chromium, PostgreSQL và quét secrets.
 
 | Hạng mục | Kết quả |
 |---|---|
