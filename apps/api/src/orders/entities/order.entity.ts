@@ -61,6 +61,12 @@ export class Order {
   })
   totalAmount: string;
 
+  @Column({name:'promotion_code',type:'varchar',length:32,nullable:true,update:false})
+  promotionCode: string | null;
+
+  @Column({name:'discount_amount',type:'numeric',precision:12,scale:2,default:0,update:false})
+  discountAmount: string;
+
   @Column({
     type: 'varchar',
     length: 20,

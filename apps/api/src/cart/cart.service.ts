@@ -24,7 +24,7 @@ export class CartService {
     return this.db.transaction('REPEATABLE READ', tx => this.read(tx,userId));
   }
 
-  private async read(tx:EntityManager,userId:number) {
+  async read(tx:EntityManager,userId:number) {
     const [cart] = await tx.query('SELECT revision FROM carts WHERE user_id=$1',[userId]);
     const rows:StoredLine[] = await tx.query(`SELECT c.id,c.line_key AS key,c.product_id AS "productId",
       p.name AS "productName",p."imageUrl",p.price AS "basePrice",c.base_price AS "savedBasePrice",p."isAvailable",

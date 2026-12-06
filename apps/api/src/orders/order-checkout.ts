@@ -9,7 +9,7 @@ function fingerprint(dto:CreateOrderDto) {
   const items=dto.items.map(item=>[item.productId,item.size ?? ProductSize.SMALL,[...(item.toppings ?? [])].sort(),
     item.quantity,item.note?.trim() ?? '']);
   return createHash('sha256').update(JSON.stringify([dto.customerName,dto.customerPhone,dto.note ?? '',
-    dto.cartRevision ?? null,items])).digest('hex');
+    dto.cartRevision ?? null,items,...(dto.promotion ? [[dto.promotion.code,dto.promotion.netCents]] : [])])).digest('hex');
 }
 
 export async function submitCheckout(tx:EntityManager,userId:number,key:string,dto:CreateOrderDto,create:()=>Promise<Order>):Promise<Order> {

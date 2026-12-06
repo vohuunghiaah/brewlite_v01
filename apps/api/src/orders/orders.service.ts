@@ -15,6 +15,7 @@ import { Product } from '../products/entities/product.entity';
 
 import { sandboxEnabled } from '../payments/payment-provider';
 import { submitCheckout } from './order-checkout';
+import { pricePromotion } from '../cart/promotion-pricing';
 import { normalizeCartLine } from '../cart/cart.service';
 import { CreateOrderDto } from './dto/create-order.dto';
 
@@ -91,7 +92,7 @@ export class OrdersService {
 
   // Tạo đơn hàng (UC-04 PENDING Order Creation with User Ownership)
   async resumeCheckout(key:string,userId:number) {
-    const [row] = await this.dataSource.query(`SELECT s.order_id AS id,o.status,o.expires_at AS "expiresAt",o."totalAmount",
+    const [row] = await this.dataSource.query(`SELECT s.order_id AS id,o.status,o.expires_at AS "expiresAt",o."totalAmount",o.promotion_code AS "promotionCode",o.discount_amount AS "discountAmount",
       s.response->'items' AS items, statement_timestamp() AS "serverTime",
       (o.status IN ('PENDING','PAYMENT_FAILED') AND o.expires_at>clock_timestamp()) AS payable
       FROM order_checkout_keys k JOIN checkout_sessions s ON s.id=k.session_id AND s.user_id=k.user_id
@@ -221,6 +222,11 @@ export class OrdersService {
       orderItems.push(orderItem);
     }
 
+    const promotion = createOrderDto.promotion;
+    if (promotion && createOrderDto.cartRevision === undefined) throw new BadRequestException('Mã ưu đãi cần giỏ hàng đã lưu.');
+    const quote = promotion ? await pricePromotion(manager,promotion.code,userId,totalCents,true) : null;
+    if (quote && quote.netCents !== promotion!.netCents) throw new ConflictException('Giá thanh toán đã đổi. Hãy áp dụng lại mã.');
+
     const order = manager
       .getRepository(Order)
       .create({
@@ -228,7 +234,9 @@ export class OrdersService {
         customerName: createOrderDto.customerName,
         customerPhone: createOrderDto.customerPhone,
         note: createOrderDto.note,
-        totalAmount: (totalCents/100).toFixed(2),
+        totalAmount: ((quote?.netCents ?? totalCents)/100).toFixed(2),
+        promotionCode: quote?.code ?? null,
+        discountAmount: ((quote?.discountCents ?? 0)/100).toFixed(2),
         status: 'PENDING',
         ingredientCheckout: true,
         items: orderItems,

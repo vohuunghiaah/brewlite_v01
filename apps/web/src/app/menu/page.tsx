@@ -24,7 +24,7 @@ import Header, { NavView } from "../../components/Header";
 import HomeScreen from "../../components/HomeScreen";
 import MenuScreen, { Product } from "../../components/MenuScreen";
 import ProductModal, { CustomizationOption } from "../../components/ProductModal";
-import CartDrawer from "../../components/CartDrawer";
+import CartDrawer, { type PromotionQuote } from "../../components/CartDrawer";
 import AuthModal from "../../components/AuthModal";
 import CheckoutScreen from "../../components/CheckoutScreen";
 import OrderConfirmation from "../../components/OrderConfirmation";
@@ -548,7 +548,7 @@ export default function MenuPage() {
   };
 
   // ================= 5. TẠO ĐƠN HÀNG (UC-04: PENDING ORDER) =================
-  async function handlePlaceOrder() {
+  async function handlePlaceOrder(promotion?: PromotionQuote) {
     if (submittingOrder) return;
     setOrderError("");
 
@@ -598,6 +598,7 @@ export default function MenuPage() {
     }));
 
     const payload = {
+      ...(promotion && {promotion:{code:promotion.code,netCents:promotion.netCents}}),
       customerName: customerName.trim(),
       customerPhone: customerPhone.trim(),
       items,
@@ -613,6 +614,7 @@ export default function MenuPage() {
       }
 
       const cartRevision = await cart.flush();
+      if (promotion && promotion.cartRevision !== cartRevision) throw new Error("Giỏ hàng đã đổi. Hãy áp dụng lại mã ưu đãi.");
       const intent = await checkoutIntent(user!.id,{...payload,cartRevision});
       headers["Idempotency-Key"]=intent.key;
       const response = await fetch(`${API_URL}/orders`, {
@@ -1423,6 +1425,15 @@ export default function MenuPage() {
 
       {/* 4. Cart Drawer */}
       <CartDrawer
+        key={user?.id ?? "guest"}
+        onQuotePromotion={authToken ? async code => {
+          const cartRevision = await cart.flush();
+          const response = await fetch(API_URL + "/promotions/quote", {method:"POST",
+            headers:{Authorization:"Bearer " + authToken,"Content-Type":"application/json"},body:JSON.stringify({code,cartRevision})});
+          const result = await response.json();
+          if (!response.ok) throw new Error(Array.isArray(result.message) ? result.message.join(", ") : result.message || "Chưa thể áp dụng mã.");
+          return result;
+        } : undefined}
         isOpen={isCartOpen}
         onClose={() => setIsCartOpen(false)}
         cartItems={cartItems}

@@ -1,5 +1,5 @@
 import {
-  IsInt, Min, Max, IsUUID, ArrayMaxSize,
+  IsObject, Matches, IsInt, Min, Max, IsUUID, ArrayMaxSize,
   IsString,
   IsNotEmpty,
   IsOptional,
@@ -12,7 +12,15 @@ import {
 import { Type } from 'class-transformer';
 import { CreateOrderItemDto } from './create-order-item.dto';
 
+class OrderPromotion {
+  @Matches(/^[A-Z0-9][A-Z0-9_-]{1,31}$/) code: string;
+  @IsInt() @Min(1) @Max(999999999999) netCents: number;
+}
+
 export class CreateOrderDto {
+  @IsOptional() @IsObject() @ValidateNested() @Type(() => OrderPromotion)
+  promotion?: OrderPromotion;
+
   @IsOptional() @IsUUID('4')
   checkoutSessionId?: string;
 
