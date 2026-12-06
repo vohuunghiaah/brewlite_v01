@@ -116,6 +116,7 @@ function createCartStore(token:string|null,userId?:number) {
     });
   }
   return {
+    canEdit:()=>ready && !state.error,
     get:()=>state,subscribe:(fn:()=>void)=>{listeners.add(fn);return ()=>{listeners.delete(fn);};},
     start,update,
     async refresh(){ await pending; if (active) start(); },
@@ -133,6 +134,6 @@ export function useSessionCart(token:string|null,userId?:number) {
   const store = useMemo(()=>createCartStore(token,userId),[token,userId]);
   useEffect(()=>{store.start();return ()=>store.stop();},[store]);
   const state = useSyncExternalStore(store.subscribe,store.get,serverSnapshot);
-  return {items:state.items,update:store.update,flush:store.flush,refresh:store.refresh,signOut:store.signOut,busy:state.busy,
+  return {canEdit:store.canEdit,items:state.items,update:store.update,flush:store.flush,refresh:store.refresh,signOut:store.signOut,busy:state.busy,
     notice:state.error || state.warnings.join(' '),error:state.error};
 }

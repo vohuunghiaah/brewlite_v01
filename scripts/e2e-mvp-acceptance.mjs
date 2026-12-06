@@ -235,6 +235,7 @@ async function runAcceptanceTest() {
       await cartSummaryBtn.click();
       await drawer.waitFor({ state: 'visible' });
     }
+    await drawer.getByText(targetProductName,{exact:true}).first().waitFor();
     const restoredCartText = await drawer.innerText();
     if (!restoredCartText.includes(targetProductName)) {
       throw new Error(`Giỏ hàng bị mất dữ liệu món "${targetProductName}" sau khi đăng nhập!`);

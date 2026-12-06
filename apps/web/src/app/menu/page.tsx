@@ -121,7 +121,7 @@ export default function MenuPage() {
   const { token: authToken, user } = authState;
 
   const cart = useSessionCart(authToken,user?.id);
-  const {items:cartItems,update:setCartItems} = cart;
+  const {items:cartItems,update:setCartItems,canEdit} = cart;
   const [isCartOpen, setIsCartOpen] = useState(false);
 
   // Map of total cart quantity by productId across all variations
@@ -258,6 +258,10 @@ export default function MenuPage() {
       note: string = "",
       quantity: number = 1
     ): boolean => {
+      if (!canEdit()) {
+        showToast("Giỏ chưa đồng bộ. Vui lòng mở giỏ để kiểm tra.", "warning");
+        return false;
+      }
       const stock = product.stock;
       const isStockKnown =
         typeof stock === "number" &&
@@ -324,7 +328,7 @@ export default function MenuPage() {
       setOrderError("");
       return true;
     },
-    [cartItems, setCartItems, showToast]
+    [cartItems, canEdit, setCartItems, showToast]
   );
 
   const handleOpenProductModal = useCallback(
@@ -1353,6 +1357,7 @@ export default function MenuPage() {
           } catch { showToast("Chưa thể lưu lựa chọn cho món.","error"); return false; }
         }}
         cartNotice={cart.notice}
+        loadingCart={cart.busy && !canEdit()}
         onRefreshCart={cart.refresh}
         onAcceptPrices={cart.notice.includes("đã đổi giá") ? ()=>setCartItems([...cartItems]) : undefined}
         orderError={orderError}

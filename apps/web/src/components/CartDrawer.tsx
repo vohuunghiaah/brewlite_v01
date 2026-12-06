@@ -19,6 +19,7 @@ function getCartItemImage(item: CartItem): string {
 interface CartDrawerProps {
   onEditItem?:(item:CartItem,size:CartItem["size"],toppings:string[],note:string)=>Promise<boolean>;
   cartNotice?:string;
+  loadingCart?:boolean;
   onRefreshCart?:()=>void;
   onAcceptPrices?:()=>void;
   isOpen: boolean;
@@ -62,7 +63,7 @@ export default function CartDrawer({
   isCreatingOrder,
   pendingOrder,
   onOpenPaymentModal,
-  cartNotice, onRefreshCart, onAcceptPrices, onEditItem,
+  cartNotice, loadingCart, onRefreshCart, onAcceptPrices, onEditItem,
   orderError,
   onNewOrder,
   onExploreMenu,
@@ -167,7 +168,7 @@ export default function CartDrawer({
 
         {cartNotice && <div role="status" className="px-5 py-3 text-sm text-amber-900">{cartNotice} {onAcceptPrices && <button type="button" className="mr-2 underline" onClick={onAcceptPrices}>Chấp nhận giá mới</button>} <button type="button" className="underline" onClick={onRefreshCart}>Tải lại giỏ</button></div>}
         {/* Drawer Body */}
-        {cartItems.length === 0 ? (
+        {loadingCart && cartItems.length===0 ? <p role="status" className="p-5">Đang tải giỏ hàng…</p> : cartItems.length === 0 ? (
           /* Empty state */
           <div className="drawerEmptyNotice flex-1 flex flex-col items-center justify-center p-6 text-center">
             <div className="w-20 h-20 bg-[#FAF6F0] rounded-full flex items-center justify-center mb-4 text-[#C28D58]">
