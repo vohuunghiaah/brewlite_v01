@@ -112,7 +112,16 @@ export default function MenuPage() {
   const [selectedCategory, setSelectedCategory] = useState("Tất cả");
 
   // Cart state
-  const [cartItems, setCartItems] = useSessionCart();
+  const authController = useMemo(() => createAuthController(), []);
+  const authState = useSyncExternalStore<AuthSession>(
+    authController.subscribe,
+    authController.getState,
+    authController.getServerSnapshot
+  );
+  const { token: authToken, user } = authState;
+
+  const cart = useSessionCart(authToken,user?.id);
+  const {items:cartItems,update:setCartItems} = cart;
   const [isCartOpen, setIsCartOpen] = useState(false);
 
   // Map of total cart quantity by productId across all variations
@@ -178,14 +187,6 @@ export default function MenuPage() {
   const [reorderNotice, setReorderNotice] = useState("");
 
   // External store controllers
-  const authController = useMemo(() => createAuthController(), []);
-  const authState = useSyncExternalStore<AuthSession>(
-    authController.subscribe,
-    authController.getState,
-    authController.getServerSnapshot
-  );
-  const { token: authToken, user } = authState;
-
   const modalController = useMemo(
     () => createMenuModalController({ apiUrl: API_URL }),
     []
@@ -551,13 +552,15 @@ export default function MenuPage() {
         headers["Authorization"] = `Bearer ${authToken}`;
       }
 
+      const cartRevision = await cart.flush();
       const response = await fetch(`${API_URL}/orders`, {
         method: "POST",
         headers,
-        body: JSON.stringify(payload),
+        body: JSON.stringify({...payload,cartRevision}),
       });
 
       const responseText = await response.text();
+      if (authController.getState().token !== authToken) return;
       let data: OrderResponse = {};
       try {
         data = responseText ? JSON.parse(responseText) : {};
@@ -653,6 +656,7 @@ export default function MenuPage() {
 
       const data = await res.json().catch(() => ({}));
 
+      if (authController.getState().token !== authToken) return;
       if ((res.ok || res.status === 409) && data.status === "REFUNDED") {
         const expired = data.order?.status === "EXPIRED";
         setPendingOrder((prev) => (prev ? { ...prev, status: expired ? "EXPIRED" : "CANCELLED" } : null));
@@ -697,7 +701,7 @@ export default function MenuPage() {
       // Never fall back to cartItems, including when the historical order has zero or missing items.
       const ticketItems = pendingOrder.isHistorical
         ? (pendingOrder.items ?? [])
-        : [...cartItems];
+        : [...(pendingOrder.items ?? cartItems)];
 
       setBuzzerTicket({
         orderId: pendingOrder.id,
@@ -710,9 +714,7 @@ export default function MenuPage() {
       });
 
       // Xóa giỏ hàng phiên hiện tại nếu đơn thanh toán là đơn hiện tại, không xóa giỏ hàng nếu là đơn cũ
-      if (!pendingOrder.isHistorical) {
-        setCartItems([]);
-      }
+      cart.refresh();
       setIsCartOpen(false);
       setIsBuzzerOpen(true);
       setIsPaymentOpen(false);
@@ -1119,6 +1121,17 @@ export default function MenuPage() {
   }
 
   function handleLogout() {
+    cart.signOut();
+    setIsPaymentOpen(false);
+    setIsCartOpen(false);
+    setPendingOrder(null);
+    setPaymentIdempotencyKey("");
+    setCustomerName("");
+    setCustomerPhone("");
+    setShowCheckoutForm(false);
+    setOrderError("");
+    setPaymentError("");
+
     authController.clearSession();
     setOrders([]);
     setActiveNav("menu");
@@ -1317,9 +1330,31 @@ export default function MenuPage() {
         customerPhone={customerPhone}
         onCustomerPhoneChange={setCustomerPhone}
         onProceedOrder={handlePlaceOrder}
-        isCreatingOrder={submittingOrder}
+        isCreatingOrder={submittingOrder || !!cart.error}
         pendingOrder={pendingOrder}
         onOpenPaymentModal={() => setIsPaymentOpen(true)}
+        onEditItem={async (item,size,toppings,note)=>{
+          const rest=cartItems.filter(row=>row.key!==item.key);
+          try {
+            if (await quotePortions(item.productId,size,toppings,rest)<item.quantity) {
+              showToast("Không đủ nguyên liệu cho lựa chọn này.","warning");
+              return false;
+            }
+            const key=buildCartItemKey(item.productId,size,toppings,note);
+            const unitPrice=calculateItemPrice(item.basePrice,size,toppings);
+            setCartItems(previous=>{
+              const other=previous.filter(row=>row.key!==item.key);
+              const quantity=item.quantity+(other.find(row=>row.key===key)?.quantity ?? 0);
+              const updated={...item,key,size,toppings,note:note.trim(),unitPrice,quantity,subtotal:unitPrice*quantity};
+              return [...other.filter(row=>row.key!==key),updated];
+            });
+            setPendingOrder(null);
+            return true;
+          } catch { showToast("Chưa thể lưu lựa chọn cho món.","error"); return false; }
+        }}
+        cartNotice={cart.notice}
+        onRefreshCart={cart.refresh}
+        onAcceptPrices={cart.notice.includes("đã đổi giá") ? ()=>setCartItems([...cartItems]) : undefined}
         orderError={orderError}
         onNewOrder={() => {
           setPendingOrder(null);

@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { DataSource } from 'typeorm';
+import { DataSource, EntityManager } from 'typeorm';
 import { AvailabilityDto, CartRecipeLineDto, PublishRecipeDto, RecipePreviewDto } from './recipes.dto';
 
 @Injectable()
@@ -55,13 +55,13 @@ export class RecipesService {
     return { capacity: Math.min(2147483647, Number(result.capacity)) };
   }
 
-  preview(dto: RecipePreviewDto) {
-    return this.calculate(dto.items, []);
+  preview(dto: RecipePreviewDto, tx = this.db.manager) {
+    return this.calculate(dto.items, [], tx);
   }
 
-  private async calculate(selection: CartRecipeLineDto[], cart: CartRecipeLineDto[]) {
+  private async calculate(selection: CartRecipeLineDto[], cart: CartRecipeLineDto[], tx: EntityManager = this.db.manager) {
     // One PostgreSQL snapshot covers selected recipe versions, availability and costs.
-    const [result] = await this.db.query(`WITH cart AS (
+    const [result] = await tx.query(`WITH cart AS (
       SELECT * FROM jsonb_to_recordset($1::jsonb) AS l("productId" int,size text,quantity int,toppings jsonb,fixed boolean)
     ), components AS (
       SELECT "productId" AS product_id,size,NULL::text AS topping,quantity,fixed FROM cart

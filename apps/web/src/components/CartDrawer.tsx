@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { X, ShoppingBag, Trash2, Tag, ArrowRight } from "lucide-react";
 import { formatVND } from "./Header";
+import {SIZES, TOPPINGS} from "./ProductModal";
 import { CartItem } from "../app/menu/session-cart";
 
 function getCartItemImage(item: CartItem): string {
@@ -16,10 +17,14 @@ function getCartItemImage(item: CartItem): string {
 }
 
 interface CartDrawerProps {
+  onEditItem?:(item:CartItem,size:CartItem["size"],toppings:string[],note:string)=>Promise<boolean>;
+  cartNotice?:string;
+  onRefreshCart?:()=>void;
+  onAcceptPrices?:()=>void;
   isOpen: boolean;
   onClose: () => void;
   cartItems: CartItem[];
-  products?: { id: number; stock?: number; isAvailable?: boolean }[];
+  products?: { id: number; stock?: number; recipeCapacity?:number; isAvailable?: boolean }[];
   onUpdateQuantity: (key: string, delta: number) => void;
   onRemoveItem: (key: string) => void;
   onClearCart: () => void;
@@ -57,10 +62,13 @@ export default function CartDrawer({
   isCreatingOrder,
   pendingOrder,
   onOpenPaymentModal,
+  cartNotice, onRefreshCart, onAcceptPrices, onEditItem,
   orderError,
   onNewOrder,
   onExploreMenu,
 }: CartDrawerProps) {
+  const [editing,setEditing] = useState<string|null>(null);
+  const [saving,setSaving] = useState(false);
   const [voucherCode, setVoucherCode] = useState("");
   const [voucherMessage, setVoucherMessage] = useState("");
 
@@ -157,6 +165,7 @@ export default function CartDrawer({
           </div>
         )}
 
+        {cartNotice && <div role="status" className="px-5 py-3 text-sm text-amber-900">{cartNotice} {onAcceptPrices && <button type="button" className="mr-2 underline" onClick={onAcceptPrices}>Chấp nhận giá mới</button>} <button type="button" className="underline" onClick={onRefreshCart}>Tải lại giỏ</button></div>}
         {/* Drawer Body */}
         {cartItems.length === 0 ? (
           /* Empty state */
@@ -191,7 +200,7 @@ export default function CartDrawer({
                 .filter((ci) => ci.productId === item.productId)
                 .reduce((s, ci) => s + ci.quantity, 0);
               const isMaxStock =
-                productInfo?.stock !== undefined && totalProductInCart >= productInfo.stock;
+                productInfo?.recipeCapacity === undefined && productInfo?.stock !== undefined && totalProductInCart >= productInfo.stock;
               return (
                 <div
                   key={item.key}
@@ -253,6 +262,26 @@ export default function CartDrawer({
                     </button>
                   </div>
 
+                  {onEditItem && (editing===item.key ? <form className="space-y-2 rounded-lg border border-[#EFE8DF] bg-white p-3" onSubmit={async event=>{
+                    event.preventDefault();
+                    const inputs=new FormData(event.currentTarget);
+                    setSaving(true);
+                    try {
+                      if (await onEditItem(item,inputs.get("size") as CartItem["size"],inputs.getAll("topping").map(String),String(inputs.get("note") ?? ""))) setEditing(null);
+                    } finally { setSaving(false); }
+                  }}>
+                    <fieldset disabled={saving} className="space-y-2">
+                      <label className="block text-sm">Size <select name="size" defaultValue={item.size}>
+                        {SIZES.map(size=><option key={size.id} value={size.id}>{size.name}</option>)}
+                      </select></label>
+                      <fieldset className="flex flex-wrap gap-3 text-xs"><legend>Topping</legend>{TOPPINGS.map(t=>
+                        <label key={t.id}><input type="checkbox" name="topping" value={t.name} defaultChecked={item.toppings.includes(t.name)}/> {t.name}</label>)}</fieldset>
+                      <label className="block text-sm">Ghi chú món<input name="note" maxLength={255} defaultValue={item.note}
+                        className="block w-full rounded border border-stone-300 px-2 py-1"/></label>
+                      <button className="mr-4 font-bold" type="submit">Lưu thay đổi</button>
+                      <button type="button" onClick={()=>setEditing(null)}>Quay lại</button>
+                    </fieldset>
+                  </form> : <button className="text-xs font-semibold underline" type="button" onClick={()=>setEditing(item.key)}>Sửa món</button>)}
                   {/* Quantity and Price */}
                   <div className="flex items-center justify-between pt-1 border-t border-[#EFE8DF]/60">
                     {/* Stepper */}

@@ -1,3 +1,6 @@
+jest.mock('../src/app/menu/cart-api', () => jest.requireActual('./cart-api-fixture'));
+import {resetTestCarts, readTestCart, settleFixtureCart} from './cart-api-fixture';
+beforeEach(resetTestCarts);
 import React from 'react';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import MenuPage from '../src/app/menu/page';
@@ -87,6 +90,7 @@ describe('MenuPage React Component Tests', () => {
             }),
           } as Response);
         }
+        if (body.orderId === 101) settleFixtureCart(localStorage.getItem('brewlite_access_token')!);
         return Promise.resolve({
           ok: true,
           status: 201,
@@ -607,11 +611,10 @@ describe('MenuPage React Component Tests', () => {
     expect(screen.getByRole('button', { name: /đăng nhập tài khoản/i })).toBeInTheDocument();
     expect(localStorage.getItem('brewlite_access_token')).toBeNull();
 
-    // Giỏ hàng vẫn được bảo toàn nguyên vẹn
-    const openCartBtn = screen.getByRole('button', { name: /giỏ hàng: 1 món/i });
+    const openCartBtn = screen.getByRole('button', { name: /giỏ hàng: 0 món/i });
     fireEvent.click(openCartBtn);
-    const cartSection = document.getElementById('cart')!;
-    expect(cartSection).toHaveTextContent('Cà phê Latte');
+    expect(document.getElementById('cart')).not.toHaveTextContent('Cà phê Latte');
+    await waitFor(() => expect(readTestCart('mock_jwt_token_123').items).toHaveLength(1));
   });
 
   it('completes cashless checkout flow (Figma Screen 05): selects method, pickup at table, and displays Digital Buzzer Ticket (Figma Screen 06)', async () => {
