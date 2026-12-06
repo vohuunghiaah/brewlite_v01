@@ -1,6 +1,6 @@
 # Phase 9 · Mô hình nghiệp vụ và kiến trúc
 
-**Acceptance Status: PARTIAL.** Đã kiểm tra cục bộ. Chờ xác minh CI trên nhánh tài liệu.
+**Acceptance Status: PASS.** [PR #47](https://github.com/vohuunghiaah/brewlite_v01/pull/47) tại `6d5ec0aa8ff9f965261b404d0f2cd37a311bb25f` đạt [4/4 nhóm kiểm tra](https://github.com/vohuunghiaah/brewlite_v01/actions/runs/47683183481), gồm Gitleaks, API, web và Compose với PostgreSQL cùng Chromium.
 
 | Hạng mục | Bằng chứng |
 |---|---|

@@ -77,7 +77,7 @@ export default function Header({
               onNavigate("home");
             }}
             aria-current={currentView === "home" ? "page" : undefined}
-            className={`relative px-2.5 sm:px-4 py-1 sm:py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-all duration-200 flex items-center gap-1 sm:gap-1.5 ${
+            className={`relative min-h-11 px-2.5 sm:px-4 py-1 sm:py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-all duration-200 flex items-center gap-1 sm:gap-1.5 ${
               currentView === "home"
                 ? "bg-[#3D261D] !text-[#FAF6F0] shadow-sm"
                 : "!text-[#6B4235] hover:bg-[#EFE8DF] hover:!text-[#3D261D]"
@@ -94,7 +94,7 @@ export default function Header({
               onNavigate("menu");
             }}
             aria-current={currentView === "menu" ? "page" : undefined}
-            className={`relative px-2.5 sm:px-4 py-1 sm:py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-all duration-200 flex items-center gap-1 sm:gap-1.5 ${
+            className={`relative min-h-11 px-2.5 sm:px-4 py-1 sm:py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-all duration-200 flex items-center gap-1 sm:gap-1.5 ${
               currentView === "menu"
                 ? "bg-[#3D261D] !text-[#FAF6F0] shadow-sm"
                 : "!text-[#6B4235] hover:bg-[#EFE8DF] hover:!text-[#3D261D]"
@@ -111,7 +111,7 @@ export default function Header({
               onNavigate("orders");
             }}
             aria-current={currentView === "orders" ? "page" : undefined}
-            className={`relative px-2.5 sm:px-4 py-1 sm:py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-all duration-200 flex items-center gap-1 sm:gap-1.5 ${
+            className={`relative min-h-11 px-2.5 sm:px-4 py-1 sm:py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-all duration-200 flex items-center gap-1 sm:gap-1.5 ${
               currentView === "orders"
                 ? "bg-[#3D261D] !text-[#FAF6F0] shadow-sm"
                 : "!text-[#6B4235] hover:bg-[#EFE8DF] hover:!text-[#3D261D]"
@@ -128,7 +128,7 @@ export default function Header({
               onNavigate("account");
             }}
             aria-current={currentView === "account" ? "page" : undefined}
-            className={`relative px-2.5 sm:px-4 py-1 sm:py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-all duration-200 flex items-center gap-1 sm:gap-1.5 ${
+            className={`relative min-h-11 px-2.5 sm:px-4 py-1 sm:py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-all duration-200 flex items-center gap-1 sm:gap-1.5 ${
               currentView === "account"
                 ? "bg-[#3D261D] !text-[#FAF6F0] shadow-sm"
                 : "!text-[#6B4235] hover:bg-[#EFE8DF] hover:!text-[#3D261D]"
@@ -164,7 +164,7 @@ export default function Header({
           <button
             onClick={onOpenCart}
             aria-label={cartSummaryLabel}
-            className="cartSummary relative flex items-center gap-2 bg-[#3D261D] hover:bg-[#C28D58] text-[#FAF6F0] px-3.5 py-2 rounded-2xl transition-all duration-200 shrink-0 group shadow-sm active:scale-95"
+            className="cartSummary relative min-h-11 flex items-center gap-2 bg-[#3D261D] hover:bg-[#C28D58] text-[#FAF6F0] px-3.5 py-2 rounded-2xl transition-all duration-200 shrink-0 group shadow-sm active:scale-95"
           >
             <ShoppingBag size={18} strokeWidth={2.2} className="shrink-0" />
             {cartCount > 0 ? (

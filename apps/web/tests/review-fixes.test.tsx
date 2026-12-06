@@ -350,10 +350,9 @@ describe('PR #41 Review Fixes Verification Suite (FIX-01 through FIX-05)', () =>
       );
 
       // Shows dynamic product count
-      expect(screen.getByText('2')).toBeInTheDocument();
-      expect(screen.getByText('Món thực đơn')).toBeInTheDocument();
-      expect(screen.getByText('100%')).toBeInTheDocument();
-      expect(screen.getByText('Cashless')).toBeInTheDocument();
+      expect(screen.getByRole('status')).toHaveTextContent('2 món');
+      expect(screen.queryByText('100%')).not.toBeInTheDocument();
+      expect(screen.queryByText('Cashless')).not.toBeInTheDocument();
 
       // Does NOT show unverified claims
       expect(screen.queryByText('6+ Món mới')).not.toBeInTheDocument();

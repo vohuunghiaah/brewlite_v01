@@ -158,7 +158,7 @@ describe("UI-01: Product Stock Badges and Availability Logic", () => {
     const info = getStockBadgeInfo(p);
     expect(info.text).toBe("Còn 50 ly");
     expect(info.isOutOfStock).toBe(false);
-    expect(info.className).toContain("bg-[#059669]");
+    expect(info.className).toContain("bg-[#046348]");
 
     render(
       <ProductCard
@@ -182,7 +182,7 @@ describe("UI-01: Product Stock Badges and Availability Logic", () => {
     const info = getStockBadgeInfo(p);
     expect(info.text).toBe("Sắp hết · Còn 8 ly");
     expect(info.isOutOfStock).toBe(false);
-    expect(info.className).toContain("bg-[#D97706]");
+    expect(info.className).toContain("bg-[#984507]");
 
     render(
       <ProductCard
@@ -206,7 +206,7 @@ describe("UI-01: Product Stock Badges and Availability Logic", () => {
     const info = getStockBadgeInfo(p);
     expect(info.text).toBe("Hết hàng");
     expect(info.isOutOfStock).toBe(true);
-    expect(info.className).toContain("bg-[#DC2626]");
+    expect(info.className).toContain("bg-[#B91C1C]");
 
     const onQuickAdd = jest.fn();
     render(
@@ -544,7 +544,7 @@ describe("UI-03: Premium BrewLite HomeScreen Component", () => {
     expect(onNavigateToMenu).toHaveBeenCalled();
   });
 
-  it("3.2. Renders 4 Category discovery cards and clicking navigates to Menu with filter applied", () => {
+  it("3.2. Renders catalog categories and clicking navigates to Menu with filter applied", () => {
     const onNavigateToMenu = jest.fn();
     render(
       <HomeScreen
@@ -560,7 +560,7 @@ describe("UI-03: Premium BrewLite HomeScreen Component", () => {
     expect(screen.getByText("Matcha & Cacao")).toBeInTheDocument();
     expect(screen.getByText("Trà trái cây")).toBeInTheDocument();
 
-    const traditionalCard = screen.getByText("Cà phê truyền thống").closest('[role="button"]')!;
+    const traditionalCard = screen.getByText("Cà phê truyền thống").closest("button")!;
     fireEvent.click(traditionalCard);
     expect(onNavigateToMenu).toHaveBeenCalledWith("Cà phê truyền thống");
   });
@@ -575,61 +575,39 @@ describe("UI-03: Premium BrewLite HomeScreen Component", () => {
       />
     );
 
-    expect(screen.getByText("Món nổi bật hôm nay")).toBeInTheDocument();
+    expect(screen.getByText("Đang phục vụ")).toBeInTheDocument();
     // Featured displays first 6 drinks
     expect(screen.getByText("Cà phê Latte")).toBeInTheDocument();
     expect(screen.getByText("Trà đào")).toBeInTheDocument();
   });
 
-  it("3.4. Renders 'How BrewLite Works' 4-step workflow and simulated payment notice", () => {
-    render(
-      <HomeScreen
-        products={DEMO_PRODUCTS}
-        onNavigateToMenu={jest.fn()}
-        onOpenProduct={jest.fn()}
-        onQuickAdd={jest.fn()}
-      />
-    );
+  const home = { onNavigateToMenu: jest.fn(), onOpenProduct: jest.fn(), onQuickAdd: jest.fn() };
 
-    expect(screen.getByText("Cách BrewLite hoạt động")).toBeInTheDocument();
-    expect(screen.getByText("Chọn đồ uống")).toBeInTheDocument();
-    expect(screen.getByText("Tùy chỉnh khẩu vị")).toBeInTheDocument();
-    expect(screen.getByText("Mô phỏng thanh toán")).toBeInTheDocument();
-    expect(screen.getByText("Nhận vé chuông điện tử")).toBeInTheDocument();
-    expect(screen.getByText(/chế độ mô phỏng \(simulated cashless\)/i)).toBeInTheDocument();
+  it("reflects a renamed category and a menu awaiting opening inventory", () => {
+    render(<HomeScreen {...home} products={[{ ...DEMO_PRODUCTS[0], categoryName: "Món theo mùa", stock: 0 }]} />);
+    fireEvent.click(screen.getByRole("button", { name: /Món theo mùa/ }));
+    expect(home.onNavigateToMenu).toHaveBeenCalledWith("Món theo mùa");
+    expect(screen.queryByText("Cà phê truyền thống")).not.toBeInTheDocument();
+    expect(screen.getByText(/chưa có món nào mở bán/)).toBeInTheDocument();
+    expect(screen.queryByText("Đang phục vụ")).not.toBeInTheDocument();
   });
 
-  it("3.5. Renders Brand Story & Final CTA", () => {
-    const onNavigateToMenu = jest.fn();
-    render(
-      <HomeScreen
-        products={DEMO_PRODUCTS}
-        onNavigateToMenu={onNavigateToMenu}
-        onOpenProduct={jest.fn()}
-        onQuickAdd={jest.fn()}
-      />
-    );
-
-    expect(screen.getByText("Câu chuyện BrewLite")).toBeInTheDocument();
-    expect(screen.getByText(/nơi công nghệ nâng niu hương vị cà phê mộc/i)).toBeInTheDocument();
-
-    const ctaBtn = screen.getByRole("button", { name: /bắt đầu đặt món ngay/i });
-    fireEvent.click(ctaBtn);
-    expect(onNavigateToMenu).toHaveBeenCalled();
+  it("distinguishes loading, failed fetch, retry and empty catalog", () => {
+    const retry = jest.fn();
+    const { rerender } = render(<HomeScreen {...home} products={[]} loading />);
+    expect(screen.getByRole("status")).toHaveTextContent("Đang tải");
+    rerender(<HomeScreen {...home} products={[]} error="private internal error" onRetry={retry} />);
+    expect(screen.getByRole("alert")).not.toHaveTextContent("private internal error");
+    fireEvent.click(screen.getByRole("button", { name: "Thử lại" }));
+    expect(retry).toHaveBeenCalledTimes(1);
+    rerender(<HomeScreen {...home} products={[]} />);
+    expect(screen.getByText(/đang cập nhật thực đơn/)).toBeInTheDocument();
   });
 
-  it("3.6. Renders clean Footer with project branding and navigation without fake store addresses", () => {
-    render(
-      <HomeScreen
-        products={DEMO_PRODUCTS}
-        onNavigateToMenu={jest.fn()}
-        onOpenProduct={jest.fn()}
-        onQuickAdd={jest.fn()}
-      />
-    );
-
-    expect(screen.getByText(/hệ thống đặt đồ uống tự phục vụ và chuông điện tử thông minh/i)).toBeInTheDocument();
-    expect(screen.getByText(/© 2026 BrewLite Coffee Ordering System/i)).toBeInTheDocument();
+  it("identifies sandbox payment without invented store details", () => {
+    render(<HomeScreen {...home} products={DEMO_PRODUCTS} />);
+    expect(screen.getByText(/Thanh toán thử nghiệm/)).toBeInTheDocument();
+    expect(screen.getByText(/BrewLite Coffee/i)).toBeInTheDocument();
     // Confirm footer has no fake address, telephone number or store opening hours
     const footer = screen.getByRole("contentinfo");
     expect(within(footer).queryByText(/090/)).not.toBeInTheDocument();

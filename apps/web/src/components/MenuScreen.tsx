@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { Search, Plus, ChevronRight, Flame, AlertCircle, RefreshCw, ShoppingBag } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Search, Plus, ChevronRight, AlertCircle, RefreshCw, ShoppingBag } from "lucide-react";
 import { formatVND } from "./Header";
 
 export interface Product {
@@ -80,7 +80,7 @@ export function getStockBadgeInfo(product: Product): StockBadgeInfo {
   if (!product.isAvailable || product.stock === 0) {
     return {
       text: "Hết hàng",
-      className: "bg-[#DC2626]/95 text-white border border-red-400/50",
+      className: "bg-[#B91C1C] text-white border border-red-400/50",
       isOutOfStock: true,
     };
   }
@@ -88,14 +88,14 @@ export function getStockBadgeInfo(product: Product): StockBadgeInfo {
   if (product.stock >= 1 && product.stock <= 10) {
     return {
       text: `Sắp hết · Còn ${product.stock} ly`,
-      className: "bg-[#D97706]/95 text-white border border-amber-400/50",
+      className: "bg-[#984507] text-white border border-amber-400/50",
       isOutOfStock: false,
     };
   }
 
   return {
     text: `Còn ${product.stock} ly`,
-    className: "bg-[#059669]/90 text-white border border-emerald-400/40",
+    className: "bg-[#046348] text-white border border-emerald-400/40",
     isOutOfStock: false,
   };
 }
@@ -190,9 +190,9 @@ export function ProductCard({
         </div>
 
         {/* Pricing & Actions */}
-        <div className="flex items-center justify-between mt-auto pt-2 border-t border-[#FAF6F0]">
+        <div className="flex flex-wrap items-center justify-between gap-1 mt-auto pt-2 border-t border-[#FAF6F0]">
           <div>
-            <span className="font-extrabold text-[#C28D58] text-base sm:text-lg">
+            <span className="font-extrabold text-espresso text-base sm:text-lg">
               {formatVND(numPrice)}
             </span>
           </div>
@@ -202,7 +202,7 @@ export function ProductCard({
             <button
               type="button"
               onClick={() => onOpenDetail(product)}
-              className="flex items-center gap-0.5 text-[#3D261D] text-xs font-bold hover:text-[#C28D58] px-2 py-1 rounded-xl hover:bg-[#FAF6F0] transition-colors"
+              className="flex items-center gap-0.5 text-[#3D261D] min-h-11 text-xs font-bold hover:text-espresso-muted px-2 py-1 rounded-xl hover:bg-[#FAF6F0] transition-colors"
             >
               <span>Chi tiết</span>
               <ChevronRight size={13} />
@@ -234,7 +234,7 @@ export function ProductCard({
                   ? `Đã đạt giới hạn tồn kho của ${product.name}`
                   : `Thêm nhanh ${product.name} vào giỏ`
               }
-              className={`w-8 h-8 rounded-xl flex items-center justify-center transition-all duration-200 shrink-0 shadow-sm ${
+              className={`w-11 h-11 rounded-xl flex items-center justify-center transition-all duration-200 shrink-0 shadow-sm ${
                 !isStockKnown || isOutOfStock || isMaxInCart
                   ? "bg-gray-200 text-gray-400 cursor-not-allowed"
                   : "bg-[#3D261D] hover:bg-[#C28D58] text-white active:scale-90"
@@ -262,8 +262,6 @@ interface MenuScreenProps {
   onOpenProduct: (product: Product) => void;
   onQuickAdd: (product: Product) => void;
   cartCounts?: Record<number, number>;
-  isHomeView?: boolean;
-  onExploreMenu?: () => void;
 }
 
 export default function MenuScreen({
@@ -279,62 +277,28 @@ export default function MenuScreen({
   onOpenProduct,
   onQuickAdd,
   cartCounts = {},
-  isHomeView = false,
-  onExploreMenu,
 }: MenuScreenProps) {
   const [isSearchFocused, setIsSearchFocused] = useState(false);
+  const filters = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const row = filters.current;
+    const selected = row?.querySelector<HTMLButtonElement>('[aria-pressed="true"]');
+    if (!row || !selected) return;
+    const bounds = row.getBoundingClientRect();
+    const item = selected.getBoundingClientRect();
+    if (item.left < bounds.left || item.right > bounds.right) {
+      row.scrollLeft += item.left - bounds.left - (bounds.width - item.width) / 2;
+    }
+  }, [selectedCategory, categories.length]);
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
-      {/* Hero Banner (Only shown if isHomeView or as Menu header) */}
-      <div className={`relative rounded-3xl overflow-hidden bg-[#3D261D] mb-8 ${isHomeView ? "p-8 sm:p-12" : "p-6 sm:p-8"} flex flex-col sm:flex-row items-center justify-between gap-6 shadow-md transition-all`}>
-        <div className="text-[#FAF6F0] z-10 max-w-xl">
-          <div className="flex items-center gap-2 text-[#C28D58] text-xs font-bold uppercase tracking-widest mb-2.5">
-            <Flame size={14} fill="currentColor" /> Hôm nay tại BrewLite
-          </div>
-          <h1 className={`${isHomeView ? "text-3xl sm:text-5xl lg:text-6xl" : "text-2xl sm:text-4xl"} font-extrabold leading-tight mb-3.5 tracking-tight`}>
-            Mỗi ly cà phê,<br />
-            <span className="text-[#C28D58]">một khoảnh khắc.</span>
-          </h1>
-          <p className="text-[#E8C99A] text-sm sm:text-base leading-relaxed mb-5">
-            Cashierless · Cashless · Cà phê thật ngon. Tận hưởng trải nghiệm gọi món hiện đại và thanh toán không tiền mặt.
-          </p>
-          {isHomeView && onExploreMenu && (
-            <div className="flex items-center gap-3 flex-wrap">
-              <button
-                onClick={onExploreMenu}
-                className="bg-[#C28D58] hover:bg-white hover:text-[#3D261D] text-white px-6 py-3 rounded-2xl font-bold text-sm sm:text-base transition-all duration-200 shadow-md inline-flex items-center gap-2 active:scale-95"
-              >
-                <span>Khám phá thực đơn</span>
-                <ChevronRight size={18} />
-              </button>
-            </div>
-          )}
-        </div>
-
-        {/* Stat badges */}
-        <div className="hidden sm:flex items-center gap-4 z-10 bg-[#FAF6F0]/10 backdrop-blur-sm border border-white/10 rounded-2xl px-5 py-4">
-          <div className="text-center">
-            <div className="text-3xl font-black text-[#C28D58]">
-              {products.length > 0 ? products.length : "—"}
-            </div>
-            <div className="text-[10px] text-[#E8C99A] font-semibold uppercase tracking-wider">Món thực đơn</div>
-          </div>
-          <div className="w-px h-10 bg-[#6B4235]" />
-          <div className="text-center">
-            <div className="text-3xl font-black text-[#C28D58]">100%</div>
-            <div className="text-[10px] text-[#E8C99A] font-semibold uppercase tracking-wider">Cashless</div>
-          </div>
-        </div>
-
-        {/* Decorative background shapes */}
-        <div className="absolute right-0 top-0 w-72 h-72 bg-[#C28D58]/10 rounded-full -translate-y-1/2 translate-x-1/3 pointer-events-none" />
-        <div className="absolute right-12 bottom-0 w-36 h-36 bg-[#C28D58]/10 rounded-full translate-y-1/2 pointer-events-none" />
+      <div className="mb-5 flex flex-wrap items-baseline justify-between gap-3">
+        <h1 className="text-3xl font-extrabold tracking-tight text-espresso">Thực đơn</h1>
+        <p role="status" className="text-sm text-espresso-muted">
+          {loading ? "Đang tải thực đơn…" : !error && `${products.length} món`}
+        </p>
       </div>
-
-      {/* Search & Filters */}
-      {!isHomeView && (
-        <>
           {/* Search Bar with searchbox role */}
           <div className={`relative mb-5 transition-all duration-200 ${isSearchFocused ? "scale-[1.01]" : ""}`}>
             <Search
@@ -349,15 +313,15 @@ export default function MenuScreen({
               onChange={(e) => onSearchChange(e.target.value)}
               onFocus={() => setIsSearchFocused(true)}
               onBlur={() => setIsSearchFocused(false)}
-              placeholder="Tìm cà phê, cold brew, trà, matcha..."
+              placeholder="Tìm tên đồ uống"
               aria-label="Tìm kiếm đồ uống"
-              className="w-full bg-white border border-[#EFE8DF] rounded-2xl pl-11 pr-10 py-3 text-sm text-[#3D261D] placeholder:text-[#C28D58]/60 shadow-sm focus:outline-none focus:border-[#C28D58] focus:shadow-md transition-all duration-200"
+              className="w-full bg-white border border-[#EFE8DF] rounded-2xl pl-11 pr-10 py-3 text-sm text-[#3D261D] placeholder:text-espresso-muted shadow-sm focus:outline-none focus:border-[#C28D58] focus:shadow-md transition-all duration-200"
             />
             {search && (
               <button
                 onClick={() => onSearchChange("")}
                 aria-label="Xóa tìm kiếm"
-                className="absolute right-4 top-1/2 -translate-y-1/2 text-[#6B4235] hover:text-[#EF4444] transition-colors text-xl leading-none w-6 h-6 flex items-center justify-center rounded-full hover:bg-[#FAF6F0]"
+                className="absolute right-1 top-1/2 -translate-y-1/2 text-[#6B4235] hover:text-[#EF4444] transition-colors text-xl leading-none w-10 h-10 flex items-center justify-center rounded-full hover:bg-[#FAF6F0]"
               >
                 ×
               </button>
@@ -365,12 +329,13 @@ export default function MenuScreen({
           </div>
 
           {/* Category Pills */}
-          <div className="flex gap-2 overflow-x-auto pb-2 mb-6 no-scrollbar">
+          <div ref={filters} role="group" aria-label="Nhóm món" className="flex gap-2 overflow-x-auto p-1 mb-5">
             {categories.map((cat) => (
               <button
                 key={cat}
+                aria-pressed={selectedCategory === cat}
                 onClick={() => onCategoryChange(cat)}
-                className={`shrink-0 px-4 py-2 rounded-full text-xs font-bold transition-all duration-200 ${
+                className={`min-h-11 shrink-0 px-4 py-2 rounded-full text-sm font-bold transition-all duration-200 ${
                   selectedCategory === cat
                     ? "bg-[#3D261D] text-[#FAF6F0] shadow-sm scale-105"
                     : "bg-white border border-[#EFE8DF] text-[#6B4235] hover:border-[#C28D58] hover:text-[#3D261D]"
@@ -380,12 +345,9 @@ export default function MenuScreen({
               </button>
             ))}
           </div>
-        </>
-      )}
-
       {/* Loading Skeleton */}
       {loading && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
           {Array.from({ length: 8 }).map((_, i) => (
             <div key={i} className="bg-white border border-[#EFE8DF] rounded-2xl overflow-hidden shadow-sm flex flex-col">
               <div className="aspect-[4/3] skeleton" />
@@ -430,7 +392,7 @@ export default function MenuScreen({
               onSearchChange("");
               onCategoryChange("Tất cả");
             }}
-            className="text-xs font-bold text-[#C28D58] hover:underline"
+            className="min-h-11 text-sm font-bold text-espresso-muted underline"
           >
             Xóa bộ lọc tìm kiếm
           </button>
@@ -439,7 +401,7 @@ export default function MenuScreen({
 
       {/* Product Grid */}
       {!loading && !error && products.length > 0 && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
           {products.map((product) => (
             <ProductCard
               key={product.id}
