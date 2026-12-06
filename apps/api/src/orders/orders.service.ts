@@ -78,9 +78,10 @@ export class OrdersService {
       );
     }
 
-    if (order.ingredientCheckout) {
+    if (order.ingredientCheckout || ['PAID','PREPARING','READY'].includes(order.status)) {
       const [window] = await this.dataSource.query(`SELECT expires_at AS "expiresAt", statement_timestamp() AS "serverTime",
-        status, (status IN ('PENDING','PAYMENT_FAILED') AND expires_at > statement_timestamp()) AS payable
+        status, CASE WHEN status IN ('PAID','PREPARING','READY') THEN pickup_code END AS "pickupCode",
+        (status IN ('PENDING','PAYMENT_FAILED') AND expires_at > statement_timestamp()) AS payable
         FROM orders WHERE id=$1 AND "userId"=$2`, [id, userId]);
       if (!window) throw new NotFoundException();
       return Object.assign(order, window, { paymentMode: sandboxEnabled() ? 'sandbox' : 'disabled' });
