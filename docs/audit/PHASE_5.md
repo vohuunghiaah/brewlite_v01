@@ -1,6 +1,6 @@
 # Phase 5 · Đơn chờ thanh toán trong 10 phút
 
-**Acceptance Status: PARTIAL.** Đã chạy kiểm thử cục bộ và nghiệm thu luồng khởi động lại. Chờ CI của nhánh đích.
+**Acceptance Status: PASS.** [PR #32](https://github.com/vohuunghiaah/brewlite_v01/pull/32), commit `09dc4962cc0f53b4f4bbb1595621c80d5b42bce2`. Đạt cả bốn job, gồm ca dừng và khởi động lại API trong Compose. [Kết quả CI](https://github.com/vohuunghiaah/brewlite_v01/actions/runs/47666941054)
 
 | Mục | Kết quả |
 |---|---|

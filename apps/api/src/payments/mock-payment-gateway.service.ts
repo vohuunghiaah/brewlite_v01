@@ -1,34 +1,10 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { Inject, Injectable, Optional } from '@nestjs/common';
+import { Inject, Injectable, Optional, ServiceUnavailableException } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { PaymentMethod } from './entities/payment.entity';
 
-export interface GatewayChargeRequest {
-  merchantReference: string;
-  amount: number;
-  method: PaymentMethod;
-  mockOutcome?: 'SUCCESS' | 'FAILED' | 'PENDING';
-}
-
-export interface GatewayChargeResult {
-  status: 'SUCCESS' | 'FAILED' | 'PENDING';
-  transactionId: string;
-  reason?: string;
-}
-
-export interface GatewayRefundRequest {
-  merchantReference: string;
-  refundKey: string;
-  amount: number;
-  mockOutcome?: 'SUCCESS' | 'FAILED' | 'PENDING';
-}
-
-export interface GatewayRefundResult {
-  status: 'SUCCESS' | 'FAILED' | 'PENDING';
-  refundTransactionId: string;
-  reason?: string;
-}
+import type { GatewayChargeRequest, GatewayChargeResult, GatewayRefundRequest, GatewayRefundResult, PaymentProvider } from './payment-provider';
 
 interface StoredGatewayTransaction {
   status: 'SUCCESS' | 'FAILED' | 'PENDING';
@@ -44,7 +20,7 @@ interface PersistentGatewayState {
 }
 
 @Injectable()
-export class MockPaymentGateway {
+export class MockPaymentGateway implements PaymentProvider {
   private readonly storeFilePath: string;
   private inMemoryCache: Record<string, StoredGatewayTransaction> = {};
 
@@ -56,10 +32,10 @@ export class MockPaymentGateway {
     this.storeFilePath =
       process.env.MOCK_GATEWAY_STORE_FILE ||
       path.resolve(process.cwd(), '.mock-gateway-state.json');
-    this.loadStateFromFile();
   }
 
   private loadStateFromFile(): void {
+    if (process.env.NODE_ENV !== 'test') throw new ServiceUnavailableException('Kho giao dịch sandbox chưa sẵn sàng.');
     try {
       if (fs.existsSync(this.storeFilePath)) {
         const raw = fs.readFileSync(this.storeFilePath, 'utf8');
@@ -83,42 +59,10 @@ export class MockPaymentGateway {
   }
 
   /**
-   * Đảm bảo các bảng mock gateway tồn tại trong PostgreSQL nếu kết nối sẵn sàng (FIX-15)
-   */
-  public async ensureTables(): Promise<void> {
-    if (this.dataSource && this.dataSource.isInitialized) {
-      await this.dataSource.query(`
-        CREATE TABLE IF NOT EXISTS "mock_gateway_transactions" (
-          "id" SERIAL PRIMARY KEY,
-          "merchantReference" varchar(100) UNIQUE NOT NULL,
-          "transactionId" varchar(100) NOT NULL,
-          "status" varchar(30) NOT NULL,
-          "amount" numeric(12, 2) NOT NULL,
-          "method" varchar(30) NOT NULL,
-          "reason" text,
-          "createdAt" timestamp NOT NULL DEFAULT now()
-        );
-
-        CREATE TABLE IF NOT EXISTS "mock_gateway_refunds" (
-          "id" SERIAL PRIMARY KEY,
-          "merchantReference" varchar(100) NOT NULL,
-          "refundKey" varchar(128) UNIQUE NOT NULL,
-          "refundTransactionId" varchar(100) NOT NULL,
-          "status" varchar(30) NOT NULL,
-          "amount" numeric(12, 2) NOT NULL,
-          "reason" text,
-          "createdAt" timestamp NOT NULL DEFAULT now()
-        );
-      `);
-    }
-  }
-
-  /**
    * Khởi tạo giao dịch thanh toán qua cổng giả lập bền vững (FIX-15)
    */
   async charge(req: GatewayChargeRequest): Promise<GatewayChargeResult> {
     if (this.dataSource && this.dataSource.isInitialized) {
-      await this.ensureTables();
 
       const existingRows = await this.dataSource.query(
         `SELECT * FROM "mock_gateway_transactions" WHERE "merchantReference" = $1`,
@@ -142,16 +86,12 @@ export class MockPaymentGateway {
             ? 'Giao dịch đang chờ xác thực hoặc kết nối quá hạn.'
             : null;
 
-      try {
-        await this.dataSource.query(
-          `INSERT INTO "mock_gateway_transactions" ("merchantReference", "transactionId", "status", "amount", "method", "reason")
-           VALUES ($1, $2, $3, $4, $5, $6)
-           ON CONFLICT ("merchantReference") DO UPDATE SET "merchantReference" = EXCLUDED."merchantReference"`,
-          [req.merchantReference, transactionId, outcome, req.amount, req.method, reason],
-        );
-      } catch {
-        // Race condition: another worker inserted same merchantReference
-      }
+      await this.dataSource.query(
+        `INSERT INTO "mock_gateway_transactions" ("merchantReference", "transactionId", "status", "amount", "method", "reason")
+         VALUES ($1, $2, $3, $4, $5, $6)
+         ON CONFLICT ("merchantReference") DO NOTHING`,
+        [req.merchantReference, transactionId, outcome, req.amount, req.method, reason],
+      );
 
       const canonical = await this.dataSource.query(
         `SELECT * FROM "mock_gateway_transactions" WHERE "merchantReference" = $1`,
@@ -207,7 +147,6 @@ export class MockPaymentGateway {
    */
   async queryTransaction(merchantReference: string): Promise<GatewayChargeResult | null> {
     if (this.dataSource && this.dataSource.isInitialized) {
-      await this.ensureTables();
       const rows = await this.dataSource.query(
         `SELECT * FROM "mock_gateway_transactions" WHERE "merchantReference" = $1`,
         [merchantReference],
@@ -242,11 +181,11 @@ export class MockPaymentGateway {
     status: 'SUCCESS' | 'FAILED' | 'PENDING',
   ): Promise<void> {
     if (this.dataSource && this.dataSource.isInitialized) {
-      await this.ensureTables();
       await this.dataSource.query(
         `UPDATE "mock_gateway_transactions" SET "status" = $1 WHERE "merchantReference" = $2`,
         [status, merchantReference],
       );
+      return;
     }
 
     this.loadStateFromFile();
@@ -262,7 +201,6 @@ export class MockPaymentGateway {
    */
   async refund(req: GatewayRefundRequest): Promise<GatewayRefundResult> {
     if (this.dataSource && this.dataSource.isInitialized) {
-      await this.ensureTables();
 
       const txRows = await this.dataSource.query(
         `SELECT * FROM "mock_gateway_transactions" WHERE "merchantReference" = $1`,
@@ -302,16 +240,12 @@ export class MockPaymentGateway {
           ? 'Cổng thanh toán đang xử lý hoàn tiền.'
           : null;
 
-      try {
-        await this.dataSource.query(
-          `INSERT INTO "mock_gateway_refunds" ("merchantReference", "refundKey", "refundTransactionId", "status", "amount", "reason")
-           VALUES ($1, $2, $3, $4, $5, $6)
-           ON CONFLICT ("refundKey") DO UPDATE SET "refundKey" = EXCLUDED."refundKey"`,
-          [req.merchantReference, req.refundKey, refundTxId, refundOutcome, req.amount, refundReason],
-        );
-      } catch {
-        // Concurrency race
-      }
+      await this.dataSource.query(
+        `INSERT INTO "mock_gateway_refunds" ("merchantReference", "refundKey", "refundTransactionId", "status", "amount", "reason")
+         VALUES ($1, $2, $3, $4, $5, $6)
+         ON CONFLICT ("refundKey") DO NOTHING`,
+        [req.merchantReference, req.refundKey, refundTxId, refundOutcome, req.amount, refundReason],
+      );
 
       const canonicalRef = await this.dataSource.query(
         `SELECT * FROM "mock_gateway_refunds" WHERE "refundKey" = $1`,
@@ -377,7 +311,6 @@ export class MockPaymentGateway {
     amount?: number,
   ): Promise<void> {
     if (this.dataSource && this.dataSource.isInitialized) {
-      await this.ensureTables();
       const existing = await this.dataSource.query(
         `SELECT * FROM "mock_gateway_refunds" WHERE "refundKey" = $1`,
         [refundKey],
@@ -396,6 +329,7 @@ export class MockPaymentGateway {
           [mRef, refundKey, `GW-REFUND-INIT-${Date.now()}`, status, amt, null],
         );
       }
+      return;
     }
 
     this.loadStateFromFile();
@@ -422,14 +356,11 @@ export class MockPaymentGateway {
    * Xóa sạch trạng thái phục vụ test isolation
    */
   async clear(): Promise<void> {
+    if (process.env.NODE_ENV !== 'test') throw new Error('Sandbox cleanup is limited to tests.');
     if (this.dataSource && this.dataSource.isInitialized) {
-      try {
-        await this.ensureTables();
-        await this.dataSource.query(`DELETE FROM "mock_gateway_refunds"`);
-        await this.dataSource.query(`DELETE FROM "mock_gateway_transactions"`);
-      } catch {
-        // Ignored
-      }
+      await this.dataSource.query('DELETE FROM "mock_gateway_refunds"');
+      await this.dataSource.query('DELETE FROM "mock_gateway_transactions"');
+      return;
     }
 
     this.inMemoryCache = {};
