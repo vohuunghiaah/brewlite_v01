@@ -1,6 +1,6 @@
 # Phase 4 · Tạo đơn chống lặp
 
-**Acceptance Status: PARTIAL.** Kết quả CI được ghi nhận sau khi chạy trên nhánh đích.
+**Acceptance Status: PASS.** [PR #31](https://github.com/vohuunghiaah/brewlite_v01/pull/31), commit `dfbca5c2e53bf63828101959ac6826290ab4a94c`. Cả bốn job đã đạt, gồm kiểm tra Compose/Chromium/PostgreSQL và quét secrets. [GitHub Actions](https://github.com/vohuunghiaah/brewlite_v01/actions/runs/47665969951)
 
 | Hạng mục | Phạm vi |
 |---|---|

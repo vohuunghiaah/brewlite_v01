@@ -28,6 +28,7 @@ import CartDrawer from "../../components/CartDrawer";
 import AuthModal from "../../components/AuthModal";
 import CheckoutScreen from "../../components/CheckoutScreen";
 import OrderConfirmation from "../../components/OrderConfirmation";
+import OrderExpiryNotices from "../../components/OrderExpiryNotices";
 import OrderHistory, { OrderHistoryItem } from "../../components/OrderHistory";
 import InventoryPanel from "../../components/InventoryPanel";
 import AccountScreen from "../../components/AccountScreen";
@@ -42,7 +43,13 @@ interface OrderResponse {
   message?: string;
 }
 
+function displayDeadline(expiresAt?: string | null, serverTime?: string) {
+  if (!expiresAt || !serverTime) return undefined;
+  return performance.now() + Date.parse(expiresAt) - Date.parse(serverTime);
+}
+
 interface PendingOrderState {
+  displayDeadline?: number;
   expiresAt?: string | null;
   id: number;
   status: string;
@@ -215,11 +222,23 @@ export default function MenuPage() {
         const order=await response.json();
         if (controller.signal.aborted || rememberedCheckoutKey(user.id)!==key) return;
         if (order.payable) {
-          setPendingOrder({id:order.id,status:order.status,expiresAt:order.expiresAt,totalAmount:Number(order.totalAmount),items:ticketItemsFromOrder(order),isHistorical:true});
+          setPendingOrder({id:order.id,status:order.status,expiresAt:order.expiresAt,displayDeadline:displayDeadline(order.expiresAt,order.serverTime),totalAmount:Number(order.totalAmount),items:ticketItemsFromOrder(order),isHistorical:true});
         } else { forgetCheckout(user.id); }
       }).catch(()=>{ /* A subsequent submission with the same key recovers an uncertain response. */ });
     return ()=>controller.abort();
   },[authToken,user]);
+
+  const handleExpiredOrders = useCallback((ids: number[]) => {
+    setOrders(current => current.some(order => ids.includes(order.id) && order.status !== "EXPIRED")
+      ? current.map(order => ids.includes(order.id) ? { ...order, status: "EXPIRED" } : order)
+      : current);
+    if (pendingOrder && ids.includes(pendingOrder.id)) {
+      if (user) forgetCheckout(user.id);
+      setPendingOrder(null);
+      setIsPaymentOpen(false);
+      setPaymentError("");
+    }
+  }, [pendingOrder, user]);
 
   const modalController = useMemo(
     () => createMenuModalController({ apiUrl: API_URL }),
@@ -613,6 +632,7 @@ export default function MenuPage() {
         throw new Error(Array.isArray(detail) ? detail.join(", ") : detail);
       }
 
+      let deadline: number | undefined;
       if (data.expiresAt) {
         const state = await fetch(`${API_URL}/orders/checkouts/${intent.key}`, {
           headers: {Authorization: "Bearer "+authToken}, cache: "no-store",
@@ -620,6 +640,7 @@ export default function MenuPage() {
         if (!state.ok) throw new Error("Chưa xác minh được trạng thái đơn. Hãy thử lại để tiếp tục.");
         const current = await state.json();
         if (authController.getState().token !== authToken) return;
+        deadline = displayDeadline(current.expiresAt,current.serverTime);
         if (!current.payable) {
           forgetCheckout(user!.id);
           throw new Error("Đơn đã kết thúc thanh toán. Kiểm tra lịch sử đơn trước khi tạo đơn mới.");
@@ -632,6 +653,7 @@ export default function MenuPage() {
           id: orderId,
           status: orderStatus,
           expiresAt: data.expiresAt,
+          displayDeadline: deadline,
           totalAmount: Number(data.totalAmount ?? totalCartPrice),
           items: [...cartItems],
           isHistorical: false,
@@ -999,7 +1021,7 @@ export default function MenuPage() {
         throw new Error("Thông tin đơn hàng không hợp lệ.");
       }
 
-      if (freshOrder.status !== "PENDING" && freshOrder.status !== "PAYMENT_FAILED") {
+      if (freshOrder.payable === false || (freshOrder.status !== "PENDING" && freshOrder.status !== "PAYMENT_FAILED")) {
         showToast(
           `Đơn hàng #${orderId} hiện ở trạng thái ${freshOrder.status}, không thể thanh toán tiếp.`,
           "error"
@@ -1037,6 +1059,7 @@ export default function MenuPage() {
         id: freshOrder.id,
         status: freshOrder.status,
         expiresAt: freshOrder.expiresAt,
+        displayDeadline: displayDeadline(freshOrder.expiresAt,freshOrder.serverTime),
         totalAmount: parsedAmount,
         items: mappedItems,
         isHistorical: true,
@@ -1277,6 +1300,7 @@ export default function MenuPage() {
 
       {/* 2. Main Body: Switch according to activeNav */}
       <main className="flex-1">
+        {user && authToken && <OrderExpiryNotices key={user.id} apiUrl={API_URL} token={authToken} onExpired={handleExpiredOrders} />}
         {activeNav === "home" && (
           <HomeScreen
             products={products}
@@ -1429,6 +1453,7 @@ export default function MenuPage() {
           onClose={() => setIsPaymentOpen(false)}
           orderId={pendingOrder.id}
           expiresAt={pendingOrder.expiresAt}
+          displayDeadline={pendingOrder.displayDeadline}
           totalAmount={pendingOrder.totalAmount || totalCartPrice}
           pickupMethod={pickupMethod}
           onPickupMethodChange={setPickupMethod}
