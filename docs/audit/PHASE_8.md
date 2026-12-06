@@ -1,6 +1,6 @@
 # Phase 8 · Mô hình và toàn vẹn dữ liệu
 
-**Acceptance Status: PARTIAL.** Đã kiểm chứng migration, khóa, ràng buộc và dữ liệu kế thừa trên PostgreSQL 16. Đang chờ bài kiểm thử sao lưu, phục hồi và CI trên Linux.
+**Acceptance Status: PASS.** Đã kiểm chứng migration, khóa, ràng buộc và dữ liệu kế thừa trên PostgreSQL 16. Trên Linux, CI phục hồi bản sao vào database mới. Cả 44 bảng và 27 sequence khớp nguồn, 4 view truy vấn được và 36 đơn thử nghiệm được bảo toàn.
 
 | Hạng mục | Bằng chứng |
 |---|---|
@@ -16,3 +16,5 @@
 | Giới hạn | Chưa thực hiện khôi phục dữ liệu thật của cửa hàng. PostgreSQL và Chromium cục bộ chạy độc lập; xác nhận công cụ backup/restore qua job Compose có Docker trên Linux. Việc mở bán vẫn cần công thức và kiểm kê thật. |
 
 [Mô hình, giao dịch và quy tắc lưu trữ](../architecture/database/MODEL.md) · [Từ điển dữ liệu](../architecture/database/DICTIONARY.md) · [Sơ đồ toàn hệ thống](../architecture/database/erd.svg)
+
+[PR #46](https://github.com/vohuunghiaah/brewlite_v01/pull/46) tại `31692251d04ec79b149d7ed0c6d2d3628f3c0323` đạt [4/4 nhóm kiểm tra](https://github.com/vohuunghiaah/brewlite_v01/actions/runs/47682244872). [Nhật ký nâng cấp, kiểm tra toàn vẹn và phục hồi](https://github.com/vohuunghiaah/brewlite_v01/actions/runs/47682244872/job/146185749314). Đã đối chiếu lại 57/57 tham chiếu Git của ASM2 sau khi CI hoàn tất.
