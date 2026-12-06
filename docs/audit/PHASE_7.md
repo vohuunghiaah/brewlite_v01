@@ -122,3 +122,17 @@ Xem [quy tắc ghi nhận nhà cung cấp và chứng từ](../architecture/adr/
 [PR #38 · BrewPoints](https://github.com/vohuunghiaah/brewlite_v01/pull/38) tại `64fb8bf` đạt bốn [job CI](https://github.com/vohuunghiaah/brewlite_v01/actions/runs/47676344839). Hai bộ chọn Chromium cho size và mã ưu đãi đã được gắn tên truy cập cụ thể sau khi giỏ có thêm tùy chọn đổi điểm.
 
 [PR #39 · Hoàn tiền](https://github.com/vohuunghiaah/brewlite_v01/pull/39) tại `7a4393ca5ae8708b7342062e236007e2e5006445` đạt bốn [job CI](https://github.com/vohuunghiaah/brewlite_v01/actions/runs/47676359680). [PR #40 · Nhà cung cấp](https://github.com/vohuunghiaah/brewlite_v01/pull/40) tại `2f81ad5336c2bc2f533fc3458768fa55e7fc7084` có [kết quả CI theo commit](https://github.com/vohuunghiaah/brewlite_v01/actions/runs/47676653422).
+
+## Danh mục món và giá bán
+
+| Hạng mục | Bằng chứng |
+|---|---|
+| Hiện trạng | Khách lọc món theo từ khóa trong tên, quản trị chưa có trang sửa giá. Seed tìm theo tên có thể tạo lại món sau khi đổi tên. |
+| Dữ liệu | ProductCatalog1796516700000 thêm nhóm món, liên kết sản phẩm, ánh xạ nguồn seed và lịch sử danh mục. Cả 20 migration chạy được trên PostgreSQL trống. Hai lần seed cách nhau bởi thao tác đổi tên vẫn giữ đúng 15 món, đủ liên kết nhóm và khả năng bán bằng 0. |
+| API và giao diện | GET, POST /catalog/categories và PUT /catalog/categories/:id. POST /catalog/products, PUT /catalog/products/:id, GET /catalog/changes. Trang cửa hàng cho quản trị sửa giá, tên, ảnh, nhóm và trạng thái. Bộ lọc khách dùng nhóm lưu trong cơ sở dữ liệu. |
+| Kiểm thử | Chromium tạo nhóm và món mới, bán thử 30.000 đ rồi đổi giá thành 35.000 đ. Giỏ báo đổi giá, đơn cũ còn 30.000 đ và lịch sử lưu đúng người sửa. Từ chối sửa từ phiên bản cũ, ẩn nhóm đang dùng và tên trùng chữ hoa tiếng Việt. Khách chưa đăng nhập nhận 401. Nhân viên và khách không có quyền quản trị nhận 403. |
+| Hồi quy | 151/151 API, 80/80 web component, 14/14 web unit. Build và lint của hai ứng dụng đạt. API còn tám cảnh báo lint kế thừa. Đã so 57 refs nguồn với Phase 0. |
+| Tệp | Module products, migration, CatalogPanel, HomeScreen, MenuScreen, trang thực đơn, scripts/e2e-product-catalog.mjs, scripts/test-compose.mjs và bộ request Postman. |
+| Còn lại | Quản lý phụ thu size/topping và danh bạ người dùng. Công thức và số kiểm kê thực tế do quản trị nhập trước khi mở bán. |
+
+Xem [quyết định thiết kế và sơ đồ dữ liệu danh mục](../architecture/adr/014-product-catalog.md).

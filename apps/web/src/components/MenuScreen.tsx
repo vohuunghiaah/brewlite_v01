@@ -12,6 +12,8 @@ export interface Product {
   imageUrl?: string | null;
   isAvailable: boolean;
   stock?: number;
+  categoryName?: string | null;
+  categoryId?: number | null;
   recipeCapacity?: number;
   version?: number;
 }
@@ -248,6 +250,7 @@ export function ProductCard({
 }
 
 interface MenuScreenProps {
+  categories?: string[];
   products: Product[];
   loading: boolean;
   error?: string;
@@ -264,6 +267,7 @@ interface MenuScreenProps {
 }
 
 export default function MenuScreen({
+  categories = CATEGORIES,
   products,
   loading,
   error,
@@ -362,7 +366,7 @@ export default function MenuScreen({
 
           {/* Category Pills */}
           <div className="flex gap-2 overflow-x-auto pb-2 mb-6 no-scrollbar">
-            {CATEGORIES.map((cat) => (
+            {categories.map((cat) => (
               <button
                 key={cat}
                 onClick={() => onCategoryChange(cat)}

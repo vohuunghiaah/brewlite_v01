@@ -1,6 +1,6 @@
 # Phase 2 · Nguyên liệu và công thức
 
-**Acceptance Status: PARTIAL.** Sổ kho và phép tính khả năng pha đã có database, API, UI và test. Nhánh checkout áp dụng giữ nguyên liệu khi tạo đơn. Đã nghiệm thu điều kiện mở bán và giữ kho theo giỏ. Quản lý lô và hạn dùng đã qua kiểm thử PostgreSQL và Chromium cục bộ. Trạng thái toàn phase chờ xác minh CI của thay đổi này.
+**Acceptance Status: PASS.** Sổ kho và phép tính khả năng pha đã có database, API, UI và test. Nhánh checkout áp dụng giữ nguyên liệu khi tạo đơn. Đã nghiệm thu điều kiện mở bán và giữ kho theo giỏ. Quản lý lô và hạn dùng đã qua kiểm thử PostgreSQL và Chromium cục bộ. Bốn job CI đều đạt tại commit `5e6182f3931f62344d2c759041ca332b33df890d`. [PR 41](https://github.com/vohuunghiaah/brewlite_v01/pull/41) · [GitHub Actions](https://github.com/vohuunghiaah/brewlite_v01/actions/runs/47677217463).
 
 | Hạng mục | Kết quả kiểm chứng |
 |---|---|

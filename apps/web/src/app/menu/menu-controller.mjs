@@ -71,6 +71,8 @@ export function buildCartItemKey(productId, size = 'SMALL', toppings = [], note 
  * Phân loại đồ uống tự động dựa trên tên và mô tả sản phẩm
  */
 export function getCategory(product) {
+  if (product.categoryName) return product.categoryName;
+  if (product.categoryId === null) return 'Khác';
   const details = `${product.name} ${product.description || ''}`.toLocaleLowerCase();
   // 1. Matcha & Cacao
   if (/matcha|cacao|chocolate/.test(details)) return 'Matcha & Cacao';

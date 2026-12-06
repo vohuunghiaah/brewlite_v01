@@ -137,14 +137,13 @@ export async function seedProducts(
     await manager.query("SELECT pg_advisory_xact_lock(hashtext('brewlite.catalog.lock'))");
     const productRepository = manager.getRepository(Product);
     for (const item of DEMO_PRODUCTS) {
-      const existingProduct = await productRepository.findOne({
-        where: { name: item.name },
-      });
-
-      if (!existingProduct) {
-        const product = productRepository.create(item);
-        await productRepository.save(product);
-      }
+      const [mapping] = await manager.query(
+        'SELECT category_id,initialized FROM catalog_seed_map WHERE source_name=$1 FOR UPDATE', [item.name],
+      );
+      if (mapping.initialized) continue;
+      const existing = await productRepository.findOneBy({ name: item.name });
+      const product = existing ?? await productRepository.save(productRepository.create({...item, categoryId: mapping.category_id}));
+      await manager.query('UPDATE catalog_seed_map SET product_id=$2,initialized=true WHERE source_name=$1', [item.name, product.id]);
     }
   });
 
