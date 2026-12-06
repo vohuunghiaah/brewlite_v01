@@ -24,6 +24,9 @@ export class InventoryController {
     return this.inventory.update(id, dto, user.id);
   }
 
+  @Get(':id/lots')
+  lots(@Param('id',ParseIntPipe) id:number) {return this.inventory.lots(id);}
+
   @Get(':id/movements')
   history(@Param('id', ParseIntPipe) id: number) { return this.inventory.history(id); }
 

@@ -2479,6 +2479,42 @@
           ]
         }
       ]
+    },
+    {
+      "name": "Lô nguyên liệu",
+      "item": [
+        {
+          "name": "Tồn và giữ chỗ theo lô",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/inventory/ingredients/{{ingredientId}}/lots",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "if (!pm.environment.get('adminToken') || !pm.environment.get('ingredientId')) pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ]
 }
