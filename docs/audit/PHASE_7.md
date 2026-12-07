@@ -136,3 +136,18 @@ Xem [quy tắc ghi nhận nhà cung cấp và chứng từ](../architecture/adr/
 | Còn lại | Quản lý phụ thu size/topping và danh bạ người dùng. Công thức và số kiểm kê thực tế do quản trị nhập trước khi mở bán. |
 
 Xem [quyết định thiết kế và sơ đồ dữ liệu danh mục](../architecture/adr/014-product-catalog.md).
+
+[PR 42 · Danh mục](https://github.com/vohuunghiaah/brewlite_v01/pull/42) tại `f1fe87970cb6ba0f9ffdd540816cafbdd3cd8c2a` đạt cả bốn [job CI](https://github.com/vohuunghiaah/brewlite_v01/actions/runs/47678152780).
+
+## Danh bạ nhân viên và khách hàng
+
+| Hạng mục | Kết quả |
+|---|---|
+| Trước thay đổi | Đổi quyền yêu cầu biết email chính xác. Quản trị chưa tra cứu được hồ sơ hoặc xem tác giả thay đổi. |
+| Triển khai | GET /store/accounts tìm theo tên hoặc email, lọc vai trò, mỗi trang 25 tài khoản. GET /store/accounts/:id trả liên hệ và 50 sự kiện quản trị gần nhất. PUT /store/accounts/:id/profile kiểm tra phiên bản dùng chung với cập nhật hồ sơ của khách. Đổi vai trò xác nhận lại trên UI và kiểm tra vai trò đã đọc. |
+| Migration và tệp | AccountDirectory1796516800000 thêm chỉ mục và admin_profile_changes. Module customer, StoreOperationsController, trang /store, AccountDirectory, Postman và scripts/e2e-account-directory.mjs. |
+| Kiểm thử PostgreSQL và Chromium | Tra cứu 26 tài khoản thử cho hai trang 25 + 1 ID khác nhau. Quản trị cập nhật tên và điện thoại, khách thấy thông tin mới. Chuyển khách thành nhân viên, token đang dùng mở được hàng đợi. Gửi thông tin hoặc vai trò cũ nhận 409, lịch sử lưu đúng người thao tác. Khách và nhân viên truy cập danh bạ nhận 403, thiếu phiên nhận 401. |
+| Hồi quy | 151/151 API, 80/80 web component và 14/14 web unit. Build và lint hai ứng dụng đạt. API có tám cảnh báo lint kế thừa. Đủ 57 refs nguồn trùng baseline. |
+| Còn lại | Đối chiếu CI của nhánh, quản trị size/topping, tra cứu audit nhiều nghiệp vụ và quản trị lịch sử các đơn. |
+
+Xem [quy tắc danh bạ và xử lý hồ sơ cập nhật đồng thời](../architecture/adr/015-account-directory.md).

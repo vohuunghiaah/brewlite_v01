@@ -34,6 +34,7 @@ class StoreAction {
 
 class SetRole {
   @IsEmail() @MaxLength(254) email: string;
+  @IsOptional() @IsIn(['CUSTOMER','STAFF','ADMIN']) expectedRole?: AuthenticatedUser['role'];
   @IsIn(['CUSTOMER','STAFF','ADMIN']) role: AuthenticatedUser['role'];
 }
 
@@ -125,6 +126,7 @@ export class StoreOperationsController {
       if (actor?.role!=='ADMIN') throw new ForbiddenException();
       const [user]=await tx.query('SELECT id,role FROM users WHERE email=$1 FOR UPDATE',[dto.email.trim().toLowerCase()]);
       if (!user) throw new NotFoundException('Không tìm thấy tài khoản.');
+      if (dto.expectedRole && user.role!==dto.expectedRole) throw new ConflictException('Vai trò đã thay đổi. Vui lòng tải lại tài khoản.');
       if (user.id===admin.id && dto.role!=='ADMIN') throw new ConflictException('Hãy dùng tài khoản quản trị khác để đổi vai trò của bạn.');
       if (user.role!==dto.role) {
         await tx.query('UPDATE users SET role=$1 WHERE id=$2',[dto.role,user.id]);

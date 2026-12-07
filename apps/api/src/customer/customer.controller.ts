@@ -1,11 +1,12 @@
 import { BadRequestException, Body, ConflictException, Controller, Get, Header, HttpCode, Ip, NotFoundException, Param, ParseIntPipe, Post, Put, UseGuards } from '@nestjs/common';
 import { Transform } from 'class-transformer';
 import { wellFormedString } from '../auth/dto/credentials.dto';
-import { IsByteLength, IsEmail, IsInt, IsString, Matches, Max, MaxLength, Min, MinLength } from 'class-validator';
+import { IsByteLength, IsEmail, IsString, Matches, MaxLength, MinLength } from 'class-validator';
 import { DataSource } from 'typeorm';
 import { CurrentUser } from '../auth/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/auth.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { Profile } from './profile.dto';
 import { RecoveryService } from './recovery.service';
 
 class RecoveryEmail {
@@ -15,12 +16,6 @@ class ResetPassword {
   @Matches(/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}\.[A-Za-z0-9_-]{43}$/) token: string;
   @Transform(({value})=>wellFormedString(value)) @IsString() @MinLength(6) @IsByteLength(6,72) password: string;
 }
-class Profile {
-  @IsInt() @Min(0) @Max(2147483646) revision: number;
-  @IsString() @MaxLength(100) name: string;
-  @IsString() @Matches(/^(?:[+\d][\d ()-]{5,19})?$/) phone: string;
-}
-
 @Controller()
 export class CustomerController {
   constructor(private readonly db: DataSource, private readonly recovery: RecoveryService) {}
