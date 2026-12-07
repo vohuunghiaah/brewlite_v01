@@ -2062,6 +2062,42 @@
           ]
         }
       ]
+    },
+    {
+      "name": "Báo cáo cửa hàng",
+      "item": [
+        {
+          "name": "Doanh thu, giá vốn và kho",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/store/reports?from={{reportFrom}}&to={{reportTo}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "if (!pm.environment.get('adminToken') || !pm.environment.get('reportFrom') || !pm.environment.get('reportTo')) pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ]
 }

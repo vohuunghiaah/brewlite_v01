@@ -1,5 +1,6 @@
 "use client";
 
+import { ReportPanel } from "./ReportPanel";
 import { PromotionPanel } from "./PromotionPanel";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -143,7 +144,7 @@ function Queue({token, role}: {token:string; role:Role}) {
     <details className="rounded-xl border border-[#ddcdbb] bg-white p-4"><summary className="cursor-pointer font-bold">Nguyên liệu chạm ngưỡng ({alerts.length})</summary>
       {alerts.length ? <ul className="mt-2">{alerts.map(item=><li key={item.id}>{item.name} · còn {Number(item.available)} {item.unit} · ngưỡng {Number(item.threshold)} {item.unit}</li>)}</ul> :
         <p className="mt-2">Chưa có cảnh báo nguyên liệu.</p>}</details>
-    {role==="ADMIN" && <><RoleForm token={token} /><PromotionPanel token={token} api={api} /></>}
+    {role==="ADMIN" && <><RoleForm token={token} /><PromotionPanel token={token} api={api} /><ReportPanel token={token} api={api} /></>}
   </>;
 }
 

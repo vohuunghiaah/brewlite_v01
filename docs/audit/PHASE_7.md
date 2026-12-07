@@ -1,6 +1,6 @@
 # Phase 7 · Nghiệp vụ tại cửa hàng
 
-**Acceptance Status: PARTIAL.** Đã triển khai luồng nhân viên và bàn giao. Đã bổ sung hồ sơ liên hệ, hủy đơn chưa thu tiền và khôi phục mật khẩu. Đã tích hợp khuyến mãi vào checkout. Danh mục, điểm thành viên và báo cáo quản trị còn công việc riêng.
+**Acceptance Status: PARTIAL.** Đã triển khai luồng nhân viên và bàn giao. Đã bổ sung hồ sơ liên hệ, hủy đơn chưa thu tiền và khôi phục mật khẩu. Đã tích hợp khuyến mãi vào checkout. Quản trị đã có báo cáo doanh thu, giá vốn, lợi nhuận gộp, tồn và món bán chạy. Danh mục, nhà cung cấp, điểm thành viên và một số nghiệp vụ quản trị còn công việc riêng.
 
 [PR #34](https://github.com/vohuunghiaah/brewlite_v01/pull/34) tại `c77aa1d680f8847557dd13a22881b7ffc2952814` đã đạt cả bốn [job CI](https://github.com/vohuunghiaah/brewlite_v01/actions/runs/47669377371), gồm kiểm thử bàn giao trên Chromium.
 
@@ -54,3 +54,20 @@ Quy tắc thử lại và tiến trình thu hồi phiên nằm trong [ADR 007](.
 | Nguồn ASM2 | 57 refs khớp bản ghi Phase 0. |
 
 Xem [quy tắc tính tiền và trình tự khóa](../architecture/adr/008-promotions.md).
+
+[PR #36](https://github.com/vohuunghiaah/brewlite_v01/pull/36) tại `27fea7a0fa52869ec8627663d583e931564c0d7a`. [Kết quả CI theo commit](https://github.com/vohuunghiaah/brewlite_v01/actions/runs/47674237335).
+
+## Báo cáo doanh thu và kho
+
+| Hạng mục | Kết quả |
+|---|---|
+| Hiện trạng | Thiếu báo cáo quản trị. Số tiền thu từ thanh toán đến muộn có thể gây sai doanh thu nếu cộng mọi khoản thu. |
+| Migration | StoreReports1796516200000 thêm hai view và chỉ mục thời gian trên nhật ký thanh toán. Không sửa dữ liệu lịch sử. |
+| API và UI | GET /store/reports?from=YYYY-MM-DD&to=YYYY-MM-DD dành cho ADMIN. Màn hình /store cho chọn kỳ, đọc tổng, từng ngày, món bán chạy và tồn thực tế lúc truy vấn. |
+| Đối chiếu | Hai phần bán 70.000 đ, thu muộn 35.000 đ bồi hoàn qua nửa đêm Việt Nam. Tiền vào 105.000 đ, tiền ra 35.000 đ, doanh thu 70.000 đ, giá vốn theo công thức lúc đặt 1.000 đ, lợi nhuận gộp 69.000 đ. Đổi đơn giá nguyên liệu sau khi tạo đơn giữ nguyên kết quả. Tồn còn 92 g. |
+| Kiểm thử | Chromium hiển thị đúng món và lãi. PostgreSQL khớp số theo hai ngày. Khách/nhân viên trả 403, chưa đăng nhập trả 401. Kỳ trống, ngày sai, khoảng ngược, quá 366 ngày và món lịch sử thiếu giá vốn đã được kiểm tra. API 151/151, web component 80/80 và web unit 14/14. Hai ứng dụng build và lint thành công. API còn tám cảnh báo kế thừa. |
+| Tệp thay đổi | database, migration, orders.module, store-reports.controller, trang /store, ReportPanel, Postman, scripts/e2e-store-reports.mjs và test-compose. |
+| Giới hạn | Ngày báo cáo theo giờ Việt Nam. Chỉ tiêu lợi nhuận dùng giá vốn công thức khi đặt. Có cảnh báo cho giao dịch lịch sử thiếu mốc thu và giá vốn thiếu snapshot. Kho hiển thị số dư tại thời điểm chạy. |
+| ASM2 | So đủ 57 refs nguồn với bản ghi Phase 0. |
+
+Xem [định nghĩa chỉ tiêu và luồng dữ liệu](../architecture/adr/009-store-reports.md).

@@ -24,6 +24,8 @@ import { CustomerAccount1796516000000 } from './migrations/1796516000000-custome
 
 import { Promotions1796516100000 } from './migrations/1796516100000-promotions';
 
+import { StoreReports1796516200000 } from './migrations/1796516200000-store-reports';
+
 export const migrations = [
   CreateOrderCatalog1731888000000,
   AddCustomizationAndNoteToOrderItems1731974400000,
@@ -39,6 +41,7 @@ export const migrations = [
   StoreOperations1796515900000,
   CustomerAccount1796516000000,
   Promotions1796516100000,
+  StoreReports1796516200000,
 ];
 
 export function databaseOptions(): DataSourceOptions {
