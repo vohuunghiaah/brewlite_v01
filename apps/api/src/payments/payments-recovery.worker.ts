@@ -68,10 +68,8 @@ export class PaymentsRecoveryWorker
         );
       }
       return result;
-    } catch (err: unknown) {
-      this.logger.error(
-        `Lỗi trong tiến trình recovery worker: ${(err as Error).message}`,
-      );
+    } catch {
+      this.logger.error('Chưa đối soát được các giao dịch đang chờ.');
       return { reconciledCount: 0 };
     }
   }

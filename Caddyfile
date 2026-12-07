@@ -40,10 +40,16 @@
 	# Gzip / Zstandard compression
 	encode gzip zstd
 
-	# Structured logging with rotation
+	# Keep status, duration and size. Exclude paths, searches, request metadata and cookies.
 	log {
 		output stdout
-		format console
+		format filter {
+			wrap json
+			fields {
+				request delete
+				resp_headers delete
+			}
+		}
 	}
 }
 

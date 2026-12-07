@@ -1,4 +1,6 @@
 import { NestFactory } from '@nestjs/core';
+import { DataSource } from 'typeorm';
+import { apiHeaders, CredentialRateGuard, PrivateQueryErrors } from './http-security';
 import { AppModule } from './app.module';
 import { ValidationPipe } from '@nestjs/common';
 
@@ -6,6 +8,9 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule, { rawBody: true });
 
   app.enableShutdownHooks();
+  app.use(apiHeaders);
+  app.useGlobalFilters(new PrivateQueryErrors());
+  app.useGlobalGuards(new CredentialRateGuard(app.get(DataSource), process.env.JWT_SECRET!.trim()));
 
   // Cấu hình CORS cho Frontend BrewLite
   app.enableCors({
