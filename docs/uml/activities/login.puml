@@ -1,0 +1,16 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #405D50
+title Đăng nhập
+start
+:Nhập email và mật khẩu;
+:Tìm tài khoản và kiểm tra mật khẩu;
+if (Thông tin hợp lệ?) then (Có)
+  :Cấp phiên;
+  :Đọc thông tin và quyền hiện hành;
+else (Không)
+  :Báo lỗi đăng nhập chung;
+endif
+stop
+@enduml

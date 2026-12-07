@@ -1,0 +1,27 @@
+@startuml
+left to right direction
+skinparam shadowing false
+skinparam usecaseBackgroundColor #FFF5E5
+skinparam ArrowColor #526456
+title Thanh toán và đối soát
+actor "Khách hàng" as C
+actor "Cổng thanh toán" as P
+actor "Quản trị viên" as A
+rectangle "BrewLite" {
+usecase "P1\nThanh toán đơn" as P1
+usecase "P2\nThử lại sau từ chối" as P2
+usecase "P3\nTra cứu và đối soát" as P3
+usecase "P4\nTiếp nhận sự kiện thanh toán" as P4
+usecase "P5\nHoàn toàn bộ giao dịch" as P5
+}
+C -- P1
+P1 -- P
+C -- P2
+P2 -- P
+C -- P3
+P3 -- P
+P4 -- P
+A -- P5
+P5 -- P
+P2 --|> P1
+@enduml

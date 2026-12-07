@@ -1,0 +1,57 @@
+@startuml
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+hide empty members
+title Đơn hàng và cửa hàng
+class OrderExpiryWorker {
+  +onApplicationBootstrap()
+  +beforeApplicationShutdown()
+  +expireBatch()
+}
+class OrderLifecycleController {
+  +history(id, user)
+  +notices(user)
+  +markRead(id, user)
+  +expiryBacklog()
+}
+class OrdersController {
+  +findAll(user)
+  +findMyOrders(user)
+  +findOne(id, user)
+  +resume(key, user)
+  +create(createOrderDto, key, user)
+}
+class OrdersService {
+  +findAll(userId)
+  +findOne(id, userId)
+  +resumeCheckout(key, userId)
+  +create(createOrderDto, userId, key)
+}
+class StoreHistoryController {
+  +orders(filters)
+  +order(id)
+  +cancel(id, dto, admin)
+  +audit(filters)
+}
+class StoreStaffGuard {
+  +canActivate(context)
+}
+class StoreOperationsController {
+  +queue(after)
+  +alerts()
+  +action(id, dto, actor)
+  +role(dto, admin)
+}
+class StoreReportsController {
+  +report(dates)
+}
+OrderExpiryWorker ..> DataSource
+OrderLifecycleController ..> DataSource
+OrdersController ..> OrdersService
+OrdersService ..> Order : Repository
+OrdersService ..> Product : Repository
+OrdersService ..> DataSource
+StoreHistoryController ..> DataSource
+StoreOperationsController ..> DataSource
+StoreReportsController ..> DataSource
+@enduml

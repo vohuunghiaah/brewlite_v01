@@ -1,0 +1,49 @@
+@startuml
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+hide empty members
+title Kho và công thức
+class InventoryController {
+  +list()
+  +create(dto, user)
+  +update(id, dto, user)
+  +lots(id)
+  +history(id)
+  +record(id, dto, user)
+}
+class InventoryService {
+  +list()
+  +history(id)
+  +lots(id)
+  +create(dto, actor)
+  +update(id, dto, actor)
+  +record(id, dto, actor)
+}
+class AvailabilityController {
+  +availability(dto)
+}
+class RecipesController {
+  +list()
+  +toppings()
+  +publish(dto, actor)
+  +preview(dto)
+}
+class RecipesService {
+  +toppings()
+  +list()
+  +publish(dto, actor)
+  +availability(dto)
+  +preview(dto, tx)
+}
+class SuppliersController {
+  +list()
+  +create(actor, dto)
+  +update(actor, id, dto)
+}
+InventoryController ..> InventoryService
+InventoryService ..> DataSource
+AvailabilityController ..> RecipesService
+RecipesController ..> RecipesService
+RecipesService ..> DataSource
+SuppliersController ..> DataSource
+@enduml

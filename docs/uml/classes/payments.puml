@@ -1,0 +1,67 @@
+@startuml
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+hide empty members
+title Thanh toán
+class MockPaymentGateway {
+  +charge(req)
+  +queryTransaction(merchantReference)
+  +setTransactionStatus(merchantReference, status)
+  +refund(req)
+  +setRefundStatus(refundKey, status, merchantReference, amount)
+  +clear()
+}
+interface PaymentProvider {
+  +charge(request)
+  +queryTransaction(merchantReference)
+  +refund(request)
+}
+class PaymentsRecoveryWorker {
+  +onApplicationBootstrap()
+  +beforeApplicationShutdown()
+  +runRecovery(trigger)
+}
+class PaymentsController {
+  +processPayment(dto, user, idempotencyKeyHeader)
+  +reconcilePaymentPost(idempotencyKey, user)
+  +getPaymentStatus(idempotencyKey, user)
+  +timeline(orderId, user)
+  +findByOrder(orderId, user)
+}
+class PaymentsService {
+  +validateIdempotencyKeyFormat(key)
+  +processPayment(dto, userId)
+  +reconcilePayment(idempotencyKey, userId)
+  +getPaymentStatus(idempotencyKey, userId)
+  +reconcilePendingPayments()
+  +timeline(orderId, userId)
+  +findByOrder(orderId, userId)
+}
+class SandboxWebhookController {
+  +receive(req, event, timestamp, signature)
+}
+class StoreRefundsService {
+  +onApplicationBootstrap()
+  +beforeApplicationShutdown()
+  +request(paymentId, actorId, requestId, rawReason)
+}
+class StoreTransactionsController {
+  +list(page)
+  +refund(id, user, dto)
+}
+MockPaymentGateway ..> DataSource
+MockPaymentGateway ..|> PaymentProvider
+PaymentsRecoveryWorker ..> PaymentsService
+PaymentsController ..> PaymentsService
+PaymentsService ..> Payment : Repository
+PaymentsService ..> Order : Repository
+PaymentsService ..> Product : Repository
+PaymentsService ..> DataSource
+PaymentsService ..> PaymentProvider
+SandboxWebhookController ..> DataSource
+SandboxWebhookController ..> PaymentsService
+StoreRefundsService ..> DataSource
+StoreRefundsService ..> PaymentProvider
+StoreTransactionsController ..> DataSource
+StoreTransactionsController ..> StoreRefundsService
+@enduml

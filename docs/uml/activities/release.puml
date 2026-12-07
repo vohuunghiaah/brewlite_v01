@@ -1,0 +1,16 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #405D50
+title Giải phóng phần giữ
+start
+:Đơn bị hủy hoặc hết hạn;
+:Xét từng phần giữ của đơn;
+if (Trạng thái HELD?) then (Có)
+  :Giảm lượng giữ trên nguyên liệu và lô;
+  :Đổi sang RELEASED và giữ nguyên lượng thực;
+else (Không)
+  :Bỏ qua phần đã xử lý;
+endif
+stop
+@enduml

@@ -1,0 +1,16 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #405D50
+title Hoàn tiền tại cửa hàng
+start
+:Xác minh quản trị, lý do và điều kiện hoàn;
+:Ghi yêu cầu duy nhất rồi gọi cổng;
+if (Cổng xác nhận hoàn?) then (Có)
+  :Khóa đơn và yêu cầu rồi kiểm tra lại trạng thái;
+  :Ghi hoàn và hủy đơn nếu đang PAID;
+else (Không)
+  :Ghi từ chối hoặc giữ yêu cầu chờ đối soát;
+endif
+stop
+@enduml

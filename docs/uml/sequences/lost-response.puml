@@ -1,0 +1,30 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #405D50
+title Mất phản hồi sau khi ghi đơn
+actor "Khách hàng" as C
+participant "Trình duyệt" as W
+participant OrdersService as O
+database PostgreSQL as D
+C -> W ++ : Xác nhận giỏ
+W -> O ++ : POST /orders với khóa đã lưu
+group Giao dịch tạo đơn
+O -> D ++ : Ghi đơn, phần giữ và kết quả
+D --> O -- : COMMIT thành công
+end
+O -x W : Phản hồi thất lạc
+deactivate O
+W -> O ++ : GET /orders/checkouts/:key
+O -> D ++ : Tìm theo tài khoản và khóa
+D --> O -- : Trạng thái hiện tại
+alt Đã ghi
+O --> W : Đơn và hạn gốc
+else Chưa tìm thấy
+O --> W : Không có kết quả
+W -> O : Thử lại cùng khóa và nội dung
+O --> W : Kết quả hoặc lỗi để khách xem lại
+end
+deactivate O
+W --> C -- : Hiển thị kết quả
+@enduml

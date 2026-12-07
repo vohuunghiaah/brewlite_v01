@@ -83,6 +83,9 @@ jobs:
           cache-dependency-path: apps/${{ matrix.app }}/package-lock.json
       - name: Install
         run: npm ci
+      - name: Check documented API classes
+        if: matrix.app == 'api'
+        run: node scripts/class-diagrams.cjs --check
       - name: Lint
         run: npm run lint
       - name: Unit & Integration Tests
@@ -136,6 +139,7 @@ jobs:
           node-version: '24'
           cache: npm
           cache-dependency-path: scripts/package-lock.json
+      - run: node scripts/verify-uml.mjs
       - run: npm ci --prefix scripts
       - run: node scripts/node_modules/playwright/cli.js install --with-deps chromium --only-shell
       - name: Rebuild database and run acceptance

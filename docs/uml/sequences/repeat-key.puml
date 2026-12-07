@@ -1,0 +1,31 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #405D50
+title Gửi lặp khóa đặt đơn
+actor "Khách hàng" as C
+participant OrdersService as O
+database PostgreSQL as D
+loop Mỗi yêu cầu cùng tài khoản
+C -> O ++ : POST /orders + Idempotency-Key
+group Giao dịch tạo đơn
+O -> D ++ : Khóa tài khoản rồi tìm khóa
+D --> O -- : Phiên đặt và dấu vân tay nếu có
+alt Khóa đã gắn nội dung khác
+O -> D : ROLLBACK
+O --> C : 409
+else Trùng hoàn toàn
+O -> D : Kết thúc giao dịch đọc
+O --> C : Phản hồi đã lưu
+else Chưa có khóa
+opt Chưa có phiên tương ứng và còn hạn mức
+O -> D : Tạo đơn và giữ nguyên liệu
+end
+O -> D : Gắn khóa với phiên hợp lệ rồi COMMIT
+D --> O : Kết quả đã lưu
+O --> C : Trả cùng mã đơn cho lần thử lại
+end
+end
+deactivate O
+end
+@enduml

@@ -1,0 +1,16 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #405D50
+title Quản lý công thức
+start
+:Chọn món theo cỡ hoặc topping;
+:Nhập định mức và gửi phiên bản trước;
+if (Định mức và phiên bản hợp lệ?) then (Có)
+  :Ghi phiên bản mới và các thành phần;
+  :Tính khả năng pha theo phiên bản mới;
+else (Không)
+  :Giữ công thức cũ và báo lỗi;
+endif
+stop
+@enduml

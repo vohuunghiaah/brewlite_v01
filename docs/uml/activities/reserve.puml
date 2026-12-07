@@ -1,0 +1,16 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #405D50
+title Giữ nguyên liệu
+start
+:Cộng nhu cầu theo nguyên liệu;
+:Khóa theo thứ tự và chọn lô đủ hạn gần nhất;
+if (Đủ cho toàn đơn?) then (Có)
+  :Ghi lượng giữ và phân bổ lô;
+  :Lưu cùng đơn trong giao dịch;
+else (Không)
+  :Hoàn tác mọi phân bổ;
+endif
+stop
+@enduml

@@ -1,0 +1,37 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #405D50
+title Sự kiện thanh toán gửi nhiều lần
+participant "Cổng thử nghiệm" as G
+participant SandboxWebhookController as W
+participant PaymentsService as P
+database PostgreSQL as D
+loop Mỗi lần chuyển sự kiện
+G -> W ++ : POST /payments/webhooks/sandbox
+alt Sai chữ ký hoặc ngoài cửa sổ thời gian
+W --> G : Từ chối
+else Hợp lệ
+group Giao dịch ghi nhận sự kiện
+W -> D ++ : Khóa giao dịch cổng, đối chiếu tiền và mã
+D --> W -- : Nội dung và dấu xử lý đã lưu
+alt Mã trùng khác nội dung
+W -> D : ROLLBACK
+W --> G : 409
+else Khớp
+W -> D : COMMIT biên nhận và kết quả cổng
+end
+end
+opt Biên nhận hợp lệ chưa đánh dấu xử lý
+W -> P ++ : reconcilePayment
+P -> D : Đối soát trong giao dịch riêng
+P --> W -- : Kết quả hoặc đã ghi yêu cầu hoàn
+W -> D : Ghi thời điểm xử lý
+end
+opt Biên nhận hợp lệ
+W --> G : Xác nhận tiếp nhận
+end
+end
+deactivate W
+end
+@enduml

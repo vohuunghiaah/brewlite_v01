@@ -1,0 +1,32 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #405D50
+title Các lớp chính và phụ thuộc
+hide empty members
+left to right direction
+AuthController ..> AuthService
+JwtStrategy ..> AuthService
+CustomerController ..> RecoveryService
+ProductsController ..> ProductsService
+CartController ..> CartService
+CartService ..> RecipesService
+RecipesController ..> RecipesService
+InventoryController ..> InventoryService
+OrdersController ..> OrdersService
+OrdersService ..> Order : Repository
+OrdersService ..> Product : Repository
+OrderExpiryWorker ..> DataSource
+PaymentsController ..> PaymentsService
+PaymentsRecoveryWorker ..> PaymentsService
+PaymentsService ..> Order : Repository
+PaymentsService ..> Payment : Repository
+PaymentsService ..> PaymentProvider
+StoreRefundsService ..> PaymentProvider
+interface PaymentProvider
+MockPaymentGateway ..|> PaymentProvider
+class Order
+class Product
+class Payment
+class DataSource
+@enduml

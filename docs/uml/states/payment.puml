@@ -1,0 +1,22 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #405D50
+title Một lần thử thanh toán
+[*] --> PENDING
+PENDING --> PENDING : Chưa chắc chắn, đợi đối soát
+PENDING --> FAILED : Xác nhận từ chối
+PENDING --> SUCCESS : Đã quyết toán đơn
+PENDING --> REFUND_PENDING : Đã thu nhưng không thể ghi nhận đơn
+REFUND_PENDING --> REFUNDED : Xác nhận hoàn bù
+SUCCESS --> REFUNDED : Quản trị hoàn thành công
+FAILED --> [*]
+REFUNDED --> [*]
+note right of FAILED
+Thử thanh toán lại tạo bản ghi khác.
+end note
+note right of SUCCESS
+Yêu cầu hoàn tại quầy có trạng thái riêng
+trong store_refunds cho đến khi xác nhận.
+end note
+@enduml

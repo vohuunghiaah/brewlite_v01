@@ -1,0 +1,19 @@
+@startuml
+left to right direction
+skinparam shadowing false
+skinparam usecaseBackgroundColor #FFF5E5
+skinparam ArrowColor #526456
+title Quản lý đơn hàng
+actor "Khách hàng" as C
+rectangle "BrewLite" {
+usecase "O1\nTạo đơn" as O1
+usecase "O2\nKhôi phục kết quả đặt đơn" as O2
+usecase "O3\nHủy đơn chưa trả tiền" as O3
+usecase "O4\nGiữ nguyên liệu" as O4
+}
+C -- O1
+C -- O2
+C -- O3
+C -- O4
+O1 ..> O4 : <<include>>
+@enduml

@@ -1,0 +1,16 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #405D50
+title Đối soát thanh toán
+start
+:Tìm lần thu theo khóa;
+:Tra cứu kết quả tại cổng;
+if (Có kết quả cuối?) then (Có)
+  :Khóa và đối chiếu trạng thái đơn;
+  :Áp dụng đúng một lần hoặc lên lịch hoàn khoản thu muộn;
+else (Không)
+  :Giữ trạng thái chờ và thử tra cứu sau;
+endif
+stop
+@enduml

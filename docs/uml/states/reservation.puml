@@ -1,0 +1,15 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #405D50
+title Phần giữ trên từng nguyên liệu
+[*] --> HELD : Ghi đơn và tăng lượng giữ
+HELD --> CONSUMED : Đã trả, giảm tồn thực và lượng giữ
+HELD --> RELEASED : Hủy hoặc quá hạn, chỉ giảm lượng giữ
+CONSUMED --> [*]
+RELEASED --> [*]
+note right of HELD
+Lần thu bị từ chối không kéo dài hạn.
+Phân bổ lô theo cùng chuyển trạng thái.
+end note
+@enduml

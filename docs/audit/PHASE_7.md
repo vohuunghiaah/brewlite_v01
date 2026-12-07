@@ -1,6 +1,6 @@
 # Phase 7 · Nghiệp vụ tại cửa hàng
 
-**Acceptance Status: PARTIAL.** Đã triển khai luồng nhân viên và bàn giao. Đã bổ sung hồ sơ liên hệ, hủy đơn chưa thu tiền và khôi phục mật khẩu. Đã tích hợp khuyến mãi vào checkout. Quản trị đã có báo cáo doanh thu, giá vốn, lợi nhuận gộp, tồn và món bán chạy. Sổ điểm đã hỗ trợ tích, đổi, trả và điều chỉnh. Nhà cung cấp và chứng từ đã được tích hợp vào nhập kho. Đã triển khai thực đơn, size/topping, phụ thu, danh bạ quản trị, tra cứu đơn và nhật ký vận hành. Chờ kết quả CI cuối của phạm vi mới.
+**Acceptance Status: PASS.** Đã triển khai luồng nhân viên và bàn giao. Đã bổ sung hồ sơ liên hệ, hủy đơn chưa thu tiền và khôi phục mật khẩu. Đã tích hợp khuyến mãi vào checkout. Quản trị đã có báo cáo doanh thu, giá vốn, lợi nhuận gộp, tồn và món bán chạy. Sổ điểm đã hỗ trợ tích, đổi, trả và điều chỉnh. Nhà cung cấp và chứng từ đã được tích hợp vào nhập kho. Đã triển khai thực đơn, size/topping, phụ thu, danh bạ quản trị, tra cứu đơn và nhật ký vận hành. Các nhánh kết thúc Phase 7 đều đạt bốn nhóm kiểm tra.
 
 [PR #34](https://github.com/vohuunghiaah/brewlite_v01/pull/34) tại `c77aa1d680f8847557dd13a22881b7ffc2952814` đã đạt cả bốn [job CI](https://github.com/vohuunghiaah/brewlite_v01/actions/runs/47669377371), gồm kiểm thử bàn giao trên Chromium.
 
@@ -183,3 +183,10 @@ Xem [quy tắc tính phụ thu](../architecture/adr/016-menu-options.md).
 Xem [quy tắc truy vết và hủy đơn cửa hàng](../architecture/adr/017-store-history.md).
 
 [PR 44 · Phụ thu](https://github.com/vohuunghiaah/brewlite_v01/pull/44) tại `cd11cd7261693d88e9e12a1e3f84b6ed07f746c4`. Lần CI đầu hoàn thành kịch bản phụ thu rồi hết thời gian đợi thông báo hết hạn biến mất. Kiểm thử khởi động lại cục bộ đã xác nhận thông báo trả HTTP 204 và biến mất, PostgreSQL giải phóng đúng 12 g một lần. Bài kiểm thử nay theo dõi cả phản hồi HTTP và giao diện. [Lịch sử CI](https://github.com/vohuunghiaah/brewlite_v01/actions/runs/47679723160).
+
+## Xác nhận cuối
+
+Thông báo hết hạn và màn hình lịch sử là hai phần tử cùng cấp từng dùng chung ID người dùng làm khóa React. Kiểm thử tái hiện bốn cảnh báo trước khi sửa. Khóa riêng cho thông báo loại bỏ cảnh báo. Qua khởi động lại API, Chromium xác nhận đọc thành công, nút biến mất và danh sách chưa đọc rỗng. Kiểm thử tiếp tục bắt buộc HTTP 204 và kiểm tra trên trình duyệt.
+
+- [PR #44](https://github.com/vohuunghiaah/brewlite_v01/pull/44) tại `ba173a561f392cd15ec0de646b6712ea44ce2a60` đạt [4/4](https://github.com/vohuunghiaah/brewlite_v01/actions/runs/47682235044).
+- [PR #45](https://github.com/vohuunghiaah/brewlite_v01/pull/45) tại `f1b2506d741c09bdbc919cc5a9e108cdefc66e41` đạt [4/4](https://github.com/vohuunghiaah/brewlite_v01/actions/runs/47682240801).
