@@ -89,7 +89,7 @@ try {
   const page = await session(customer,'/menu');
   await page.getByRole('button',{name:/Giỏ hàng: 2 món/i}).click();
   const drawer = page.getByRole('dialog',{name:/giỏ hàng của bạn/i});
-  await drawer.getByLabel('Mã ưu đãi').fill(code.toLowerCase());
+  await drawer.getByRole('textbox',{name:'Mã ưu đãi',exact:true}).fill(code.toLowerCase());
   await drawer.getByRole('button',{name:'Áp dụng'}).click();
   await drawer.getByText('Đã áp dụng '+code+'.',{exact:false}).waitFor();
   await drawer.getByRole('button',{name:/Tiếp tục đặt hàng/i}).click();

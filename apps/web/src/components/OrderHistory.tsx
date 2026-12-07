@@ -40,6 +40,8 @@ export interface OrderHistoryItem {
   customerPhone: string;
   note: string | null;
   totalAmount: string | number;
+  pointsSpent?: number;
+  pointRate?: number;
   promotionCode?: string | null;
   discountAmount?: string | number;
   loyaltyPointsAwarded?: number;
@@ -386,6 +388,7 @@ export default function OrderHistory({
                     </span>
                   </div>
 
+                  {!!order.pointsSpent && <p className="text-sm">Đã đổi {order.pointsSpent} điểm · Giảm {formatVND(order.pointsSpent * Number(order.pointRate))}</p>}
                   {order.promotionCode && <p className="text-sm">Mã {order.promotionCode} · Giảm {formatVND(Number(order.discountAmount))}</p>}
                   {/* Items summary */}
                   <div className="space-y-1 py-2 border-t border-b border-[#FAF6F0] my-2">

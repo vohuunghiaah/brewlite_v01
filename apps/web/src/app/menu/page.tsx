@@ -598,7 +598,8 @@ export default function MenuPage() {
     }));
 
     const payload = {
-      ...(promotion && {promotion:{code:promotion.code,netCents:promotion.netCents}}),
+      ...(promotion?.code && {promotion:{code:promotion.code,netCents:promotion.netCents}}),
+      ...(promotion?.points && {reward:{points:promotion.points,netCents:promotion.netCents}}),
       customerName: customerName.trim(),
       customerPhone: customerPhone.trim(),
       items,
@@ -1395,6 +1396,7 @@ export default function MenuPage() {
         )}
         {activeNav === "account" && (
           <AccountScreen
+            token={authToken ?? undefined}
             user={user}
             isAuthenticated={!!authToken}
             onOpenLogin={() => openAuthModal("login")}
@@ -1426,10 +1428,10 @@ export default function MenuPage() {
       {/* 4. Cart Drawer */}
       <CartDrawer
         key={user?.id ?? "guest"}
-        onQuotePromotion={authToken ? async code => {
+        onQuotePromotion={authToken ? async (value,mode) => {
           const cartRevision = await cart.flush();
-          const response = await fetch(API_URL + "/promotions/quote", {method:"POST",
-            headers:{Authorization:"Bearer " + authToken,"Content-Type":"application/json"},body:JSON.stringify({code,cartRevision})});
+          const response = await fetch(API_URL + (mode==="code"?"/promotions/quote":"/loyalty/quote"), {method:"POST",
+            headers:{Authorization:"Bearer " + authToken,"Content-Type":"application/json"},body:JSON.stringify({...mode==="code"?{code:value}:{points:Number(value)},cartRevision})});
           const result = await response.json();
           if (!response.ok) throw new Error(Array.isArray(result.message) ? result.message.join(", ") : result.message || "Chưa thể áp dụng mã.");
           return result;

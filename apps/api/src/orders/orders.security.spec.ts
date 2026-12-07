@@ -136,6 +136,10 @@ describe('Orders Security & Anti-IDOR (Integration Tests)', () => {
   };
 
   const mockDataSource = {
+    query: jest.fn(async (sql:string,params:number[])=>{
+      if (sql.includes('FROM loyalty_entries') && params.length===1) return [];
+      throw new Error('Unexpected account query');
+    }),
     transaction: jest.fn(),
   };
 

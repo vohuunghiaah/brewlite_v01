@@ -56,7 +56,7 @@ try {
   await open.click();
   const drawer=first.getByRole('dialog',{name:/giỏ hàng của bạn/i});
   await drawer.getByRole('button',{name:'Sửa món'}).click();
-  await drawer.getByRole('combobox').selectOption('LARGE');
+  await drawer.getByRole('combobox',{name:'Size',exact:true}).selectOption('LARGE');
   await drawer.getByLabel('Ghi chú món').fill('Ít đá, mang đi');
   await drawer.getByRole('button',{name:'Lưu thay đổi'}).click();
   await drawer.getByText(/Ít đá, mang đi/).waitFor();

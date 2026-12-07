@@ -309,7 +309,7 @@ describe('PR #41 Review Fixes Verification Suite (FIX-01 through FIX-05)', () =>
       );
 
       // Expected total: 50.000 + 45.000 = 95.000 đ
-      expect(screen.getByText('9 điểm tích lũy')).toBeInTheDocument();
+      expect(screen.queryByText(/điểm khả dụng/)).not.toBeInTheDocument(); // Balance is provided by the authenticated ledger.
       expect(screen.getByText('95.000 đ')).toBeInTheDocument();
       // Should NOT sum all 325.000 đ
       expect(screen.queryByText('325.000 đ')).not.toBeInTheDocument();
