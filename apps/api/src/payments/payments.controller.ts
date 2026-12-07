@@ -4,6 +4,7 @@ import {
   Controller,
   Get,
   Headers,
+  Header,
   Param,
   ParseIntPipe,
   Post,
@@ -54,6 +55,13 @@ export class PaymentsController {
     @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.paymentsService.getPaymentStatus(idempotencyKey, user.id);
+  }
+
+  @Get('order/:orderId/timeline')
+  @Header('Cache-Control', 'private, no-store')
+  timeline(@Param('orderId', ParseIntPipe) orderId: number, @CurrentUser() user: AuthenticatedUser) {
+    if (orderId < 1 || orderId > 2147483647) throw new BadRequestException('Mã đơn không hợp lệ.');
+    return this.paymentsService.timeline(orderId, user.id);
   }
 
   @Get('order/:orderId')

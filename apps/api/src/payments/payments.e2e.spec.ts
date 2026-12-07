@@ -7,6 +7,7 @@ import { App } from 'supertest/types';
 
 import { PaymentsController } from './payments.controller';
 import { PaymentsService } from './payments.service';
+import { PAYMENT_PROVIDER } from './payment-provider';
 import { MockPaymentGateway } from './mock-payment-gateway.service';
 import { Payment, PaymentMethod, PaymentStatus } from './entities/payment.entity';
 import { Order, OrderStatus } from '../orders/entities/order.entity';
@@ -54,6 +55,7 @@ describe('Payments Endpoints (e2e / integration)', () => {
   };
 
   const mockPaymentRepository = {
+      update: jest.fn().mockResolvedValue({ affected: 1 }),
     findOne: jest.fn(),
     find: jest.fn(),
     create: jest.fn((dto) => dto as Payment),
@@ -105,6 +107,7 @@ describe('Payments Endpoints (e2e / integration)', () => {
       providers: [
         PaymentsService,
         MockPaymentGateway,
+        { provide: PAYMENT_PROVIDER, useExisting: MockPaymentGateway },
         {
           provide: getRepositoryToken(Payment),
           useValue: mockPaymentRepository,

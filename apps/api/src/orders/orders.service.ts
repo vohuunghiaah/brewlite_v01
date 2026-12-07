@@ -13,6 +13,7 @@ import { Order } from './entities/order.entity';
 import { OrderItem, ProductSize } from './entities/order-item.entity';
 import { Product } from '../products/entities/product.entity';
 
+import { sandboxEnabled } from '../payments/payment-provider';
 import { submitCheckout } from './order-checkout';
 import { normalizeCartLine } from '../cart/cart.service';
 import { CreateOrderDto } from './dto/create-order.dto';
@@ -82,9 +83,9 @@ export class OrdersService {
         status, (status IN ('PENDING','PAYMENT_FAILED') AND expires_at > statement_timestamp()) AS payable
         FROM orders WHERE id=$1 AND "userId"=$2`, [id, userId]);
       if (!window) throw new NotFoundException();
-      return Object.assign(order, window);
+      return Object.assign(order, window, { paymentMode: sandboxEnabled() ? 'sandbox' : 'disabled' });
     }
-    return order;
+    return Object.assign(order, { paymentMode: sandboxEnabled() ? 'sandbox' : 'disabled' });
   }
 
   // Tạo đơn hàng (UC-04 PENDING Order Creation with User Ownership)
@@ -95,7 +96,7 @@ export class OrdersService {
       FROM order_checkout_keys k JOIN checkout_sessions s ON s.id=k.session_id AND s.user_id=k.user_id
       JOIN orders o ON o.id=s.order_id WHERE k.user_id=$1 AND k.request_key=$2`,[userId,key]);
     if (!row) throw new NotFoundException('Chưa có đơn đã ghi nhận cho lần checkout này.');
-    return row;
+    return { ...row, paymentMode: sandboxEnabled() ? 'sandbox' : 'disabled' };
   }
 
   async create(createOrderDto: CreateOrderDto, userId: number, key?:string) {

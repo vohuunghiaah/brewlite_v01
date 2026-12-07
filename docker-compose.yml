@@ -41,6 +41,7 @@ services:
     environment:
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:23000}
       NODE_ENV: development
+      PAYMENT_PROVIDER: ${PAYMENT_PROVIDER:-sandbox}
       PORT: 3001
       DATABASE_HOST: db
       DATABASE_PORT: 5432

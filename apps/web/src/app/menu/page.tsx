@@ -49,6 +49,7 @@ function displayDeadline(expiresAt?: string | null, serverTime?: string) {
 }
 
 interface PendingOrderState {
+  paymentMode?: "sandbox" | "disabled";
   displayDeadline?: number;
   expiresAt?: string | null;
   id: number;
@@ -222,7 +223,7 @@ export default function MenuPage() {
         const order=await response.json();
         if (controller.signal.aborted || rememberedCheckoutKey(user.id)!==key) return;
         if (order.payable) {
-          setPendingOrder({id:order.id,status:order.status,expiresAt:order.expiresAt,displayDeadline:displayDeadline(order.expiresAt,order.serverTime),totalAmount:Number(order.totalAmount),items:ticketItemsFromOrder(order),isHistorical:true});
+          setPendingOrder({id:order.id,status:order.status,paymentMode:order.paymentMode,expiresAt:order.expiresAt,displayDeadline:displayDeadline(order.expiresAt,order.serverTime),totalAmount:Number(order.totalAmount),items:ticketItemsFromOrder(order),isHistorical:true});
         } else { forgetCheckout(user.id); }
       }).catch(()=>{ /* A subsequent submission with the same key recovers an uncertain response. */ });
     return ()=>controller.abort();
@@ -633,6 +634,7 @@ export default function MenuPage() {
       }
 
       let deadline: number | undefined;
+      let paymentMode: PendingOrderState["paymentMode"];
       if (data.expiresAt) {
         const state = await fetch(`${API_URL}/orders/checkouts/${intent.key}`, {
           headers: {Authorization: "Bearer "+authToken}, cache: "no-store",
@@ -641,6 +643,7 @@ export default function MenuPage() {
         const current = await state.json();
         if (authController.getState().token !== authToken) return;
         deadline = displayDeadline(current.expiresAt,current.serverTime);
+        paymentMode = current.paymentMode;
         if (!current.payable) {
           forgetCheckout(user!.id);
           throw new Error("Đơn đã kết thúc thanh toán. Kiểm tra lịch sử đơn trước khi tạo đơn mới.");
@@ -654,6 +657,7 @@ export default function MenuPage() {
           status: orderStatus,
           expiresAt: data.expiresAt,
           displayDeadline: deadline,
+          paymentMode,
           totalAmount: Number(data.totalAmount ?? totalCartPrice),
           items: [...cartItems],
           isHistorical: false,
@@ -722,7 +726,7 @@ export default function MenuPage() {
           amount: paymentAmount,
           method: selectedPaymentMethod,
           idempotencyKey: key,
-          mockOutcome: testMode,
+          mockOutcome: showPaymentTestControls ? testMode : undefined,
           pickupMethod,
           tableNumber: pickupMethod === "AT_TABLE" ? tableNumber.trim() : undefined,
         }),
@@ -1059,6 +1063,7 @@ export default function MenuPage() {
         id: freshOrder.id,
         status: freshOrder.status,
         expiresAt: freshOrder.expiresAt,
+        paymentMode: freshOrder.paymentMode,
         displayDeadline: displayDeadline(freshOrder.expiresAt,freshOrder.serverTime),
         totalAmount: parsedAmount,
         items: mappedItems,
@@ -1336,6 +1341,8 @@ export default function MenuPage() {
 
         {activeNav === "orders" && (
           <OrderHistory
+            key={user?.id}
+            paymentHistory={authToken ? { apiUrl: API_URL, token: authToken } : undefined}
             orders={orders}
             loading={ordersLoading}
             error={ordersError}
@@ -1454,6 +1461,7 @@ export default function MenuPage() {
           orderId={pendingOrder.id}
           expiresAt={pendingOrder.expiresAt}
           displayDeadline={pendingOrder.displayDeadline}
+          paymentMode={pendingOrder.paymentMode}
           totalAmount={pendingOrder.totalAmount || totalCartPrice}
           pickupMethod={pickupMethod}
           onPickupMethodChange={setPickupMethod}

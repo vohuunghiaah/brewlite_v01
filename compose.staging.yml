@@ -69,6 +69,8 @@ services:
     restart: unless-stopped
     environment:
       NODE_ENV: production
+      PAYMENT_PROVIDER: ${PAYMENT_PROVIDER:-disabled}
+      PAYMENT_WEBHOOK_SECRET: ${PAYMENT_WEBHOOK_SECRET:-}
       PORT: 3001
       DATABASE_HOST: db
       DATABASE_PORT: 5432

@@ -59,7 +59,6 @@ describe('PaymentsService - Real PostgreSQL Concurrency, Durability & Recovery T
     userRepo = dataSource.getRepository(User);
 
     mockGateway = new MockPaymentGateway(dataSource);
-    await mockGateway.ensureTables();
 
     service = new PaymentsService(paymentRepo, orderRepo, productRepo, dataSource, mockGateway);
 
@@ -1445,7 +1444,7 @@ describe('PaymentsService - Real PostgreSQL Concurrency, Durability & Recovery T
       const { product, order } = await createTestProductAndOrder(1, 2);
       const key = crypto.randomUUID();
       const refundKey = `refund-${key}`;
-      const merchantReference = `BL-REF-${order.id}-${key.replace(/-/g, '').slice(0, 16)}`;
+      const merchantReference = `BL-REF-${order.id}-${key}`;
 
       // Giả lập cổng thanh toán: charge SUCCESS, nhưng refund trả về PENDING ban đầu
       await mockGateway.charge({
