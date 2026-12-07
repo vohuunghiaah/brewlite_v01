@@ -1,6 +1,6 @@
 # Phase 7 · Nghiệp vụ tại cửa hàng
 
-**Acceptance Status: PARTIAL.** Đã triển khai luồng nhân viên và bàn giao. Đã bổ sung hồ sơ liên hệ, hủy đơn chưa thu tiền và khôi phục mật khẩu. Danh mục, khuyến mãi, điểm thành viên và báo cáo quản trị còn công việc riêng.
+**Acceptance Status: PARTIAL.** Đã triển khai luồng nhân viên và bàn giao. Đã bổ sung hồ sơ liên hệ, hủy đơn chưa thu tiền và khôi phục mật khẩu. Đã tích hợp khuyến mãi vào checkout. Danh mục, điểm thành viên và báo cáo quản trị còn công việc riêng.
 
 [PR #34](https://github.com/vohuunghiaah/brewlite_v01/pull/34) tại `c77aa1d680f8847557dd13a22881b7ffc2952814` đã đạt cả bốn [job CI](https://github.com/vohuunghiaah/brewlite_v01/actions/runs/47669377371), gồm kiểm thử bàn giao trên Chromium.
 
@@ -37,3 +37,20 @@ Quyền, bảng chuyển bước và UML nằm trong [ADR 006](../architecture/a
 | Vận hành | Staging cần SMTP riêng, địa chỉ người gửi, khóa ký và URL public của v01. Kiểm thử chỉ dùng hộp thư cục bộ và tài khoản tổng hợp. |
 
 Quy tắc thử lại và tiến trình thu hồi phiên nằm trong [ADR 007](../architecture/adr/007-customer-account.md).
+
+[PR #35](https://github.com/vohuunghiaah/brewlite_v01/pull/35) tại `aa2ac36b034428d12140598d70e4fbedd2a2f56d` đạt đủ bốn [job CI](https://github.com/vohuunghiaah/brewlite_v01/actions/runs/47673287450), bao gồm Compose, Chromium, PostgreSQL và SMTP cục bộ.
+
+## Khuyến mãi từ giỏ hàng đến hoàn tiền
+
+| Hạng mục | Kết quả |
+|---|---|
+| Hiện trạng | Giỏ từng hiển thị ô nhập mã với thông báo tính năng chưa mở. Chưa có điều khoản hoặc lưu số tiền giảm trên đơn. |
+| Migration và API | Promotions1796516100000, POST /promotions/quote, GET và POST /promotions, POST /promotions/:code/retire. Checkout nhận mã và số tiền khách đã xem. |
+| Phạm vi | Mã giảm theo phần trăm, thời hạn, đơn tối thiểu, giới hạn mỗi khách và toàn chương trình. Quản trị tạo và dừng mã trên /store. Khách xem giá và thanh toán trên /menu. Lịch sử giữ mã và khoản giảm. |
+| Đối soát | Hai khách cùng mua khi chỉ còn một lượt, PostgreSQL ghi một đơn và giữ 10 g. Hủy đơn trả 10 g và một lượt. Thử lại cùng khóa trả đúng đơn. Đơn 60.000 đ giảm 20%, thanh toán sandbox thu đúng 48.000 đ. Với đơn khác hết hạn, hai callback giao lại tạo một khoản hoàn 48.000 đ và giải phóng lượt. |
+| Kiểm thử | scripts/e2e-promotions.mjs dùng API, hai tài khoản khách, trang quản trị, giỏ Chromium và PostgreSQL. Kiểm tra ngưỡng tiền, thời gian, quyền, thay đổi số tiền và hạn mức mỗi khách. API 151/151, web component 80/80, web unit 14/14. Build hai ứng dụng và lint thành công, API còn tám cảnh báo đã ghi nhận. npm audit --omit=dev cho API báo 0. |
+| Tệp và thiết kế | Module cart và orders, migration, CartDrawer, OrderHistory, menu, store, Postman, kịch bản Compose và ADR 008. |
+| Điều kiện mở bán | Mã do quản trị tạo. Dữ liệu thử nghiệm chỉ ở database kiểm thử. Mỗi đơn áp dụng tối đa một mã. Công thức và tồn đầu kỳ của 15 món do quản trị nhập. |
+| Nguồn ASM2 | 57 refs khớp bản ghi Phase 0. |
+
+Xem [quy tắc tính tiền và trình tự khóa](../architecture/adr/008-promotions.md).

@@ -40,6 +40,8 @@ export interface OrderHistoryItem {
   customerPhone: string;
   note: string | null;
   totalAmount: string | number;
+  promotionCode?: string | null;
+  discountAmount?: string | number;
   loyaltyPointsAwarded?: number;
   status: string;
   createdAt: string;
@@ -384,6 +386,7 @@ export default function OrderHistory({
                     </span>
                   </div>
 
+                  {order.promotionCode && <p className="text-sm">Mã {order.promotionCode} · Giảm {formatVND(Number(order.discountAmount))}</p>}
                   {/* Items summary */}
                   <div className="space-y-1 py-2 border-t border-b border-[#FAF6F0] my-2">
                     {order.items?.map((it, idx) => {

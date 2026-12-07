@@ -16,7 +16,10 @@ function getCartItemImage(item: CartItem): string {
   return "/products/coffee-001.jpg";
 }
 
+export type PromotionQuote = { code: string; cartRevision: number; subtotalCents: number; discountCents: number; netCents: number };
+
 interface CartDrawerProps {
+  onQuotePromotion?: (code: string) => Promise<PromotionQuote>;
   onEditItem?:(item:CartItem,size:CartItem["size"],toppings:string[],note:string)=>Promise<boolean>;
   cartNotice?:string;
   loadingCart?:boolean;
@@ -36,7 +39,7 @@ interface CartDrawerProps {
   onCustomerNameChange: (val: string) => void;
   customerPhone: string;
   onCustomerPhoneChange: (val: string) => void;
-  onProceedOrder: () => void;
+  onProceedOrder: (promotion?: PromotionQuote) => void;
   isCreatingOrder: boolean;
   pendingOrder: { id: number; status: string } | null;
   onOpenPaymentModal: () => void;
@@ -59,7 +62,7 @@ export default function CartDrawer({
   onCustomerNameChange,
   customerPhone,
   onCustomerPhoneChange,
-  onProceedOrder,
+  onProceedOrder, onQuotePromotion,
   isCreatingOrder,
   pendingOrder,
   onOpenPaymentModal,
@@ -70,6 +73,10 @@ export default function CartDrawer({
 }: CartDrawerProps) {
   const [editing,setEditing] = useState<string|null>(null);
   const [saving,setSaving] = useState(false);
+  const [quote,setQuote] = useState<{value: PromotionQuote; cart: string} | null>(null);
+  const [quoting,setQuoting] = useState(false);
+  const signature = JSON.stringify(cartItems.map(i => [i.key,i.quantity,i.unitPrice]));
+  const activeQuote = quote?.cart === signature ? quote.value : null;
   const [voucherCode, setVoucherCode] = useState("");
   const [voucherMessage, setVoucherMessage] = useState("");
 
@@ -87,13 +94,20 @@ export default function CartDrawer({
 
   const totalQuantity = cartItems.reduce((sum, item) => sum + item.quantity, 0);
   const subtotal = cartItems.reduce((sum, item) => sum + item.subtotal, 0);
-  // FR-10 (Promotions & Vouchers) is DEFERRED/BLOCKED. Frontend must NOT calculate unsupported discounts.
-  const grandTotal = subtotal;
+  const grandTotal = activeQuote ? activeQuote.netCents / 100 : subtotal;
 
-  const handleApplyVoucher = (e: React.FormEvent) => {
+  const handleApplyVoucher = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!voucherCode.trim()) return;
-    setVoucherMessage("Tính năng mã ưu đãi (FR-10) hiện chưa khả dụng trên hệ thống. Không áp dụng giảm giá.");
+    if (!voucherCode.trim() || quoting) return;
+    setQuote(null);
+    if (!onQuotePromotion) { setVoucherMessage("Đăng nhập để áp dụng mã ưu đãi."); return; }
+    setQuoting(true);
+    setVoucherMessage("");
+    try {
+      setQuote({value: await onQuotePromotion(voucherCode.trim()), cart:signature});
+    } catch (error) {
+      setVoucherMessage(error instanceof Error ? error.message : "Chưa thể kiểm tra mã.");
+    } finally { setQuoting(false); }
   };
 
   return (
@@ -333,25 +347,27 @@ export default function CartDrawer({
 
             {/* Voucher Code Form */}
             <form
-              onSubmit={handleApplyVoucher}
+              onSubmit={handleApplyVoucher} hidden={!!pendingOrder}
               className="bg-[#FAF6F0] border border-[#EFE8DF] rounded-2xl p-3 mt-4"
             >
               <div className="flex items-center gap-2">
                 <Tag size={16} className="text-[#C28D58] shrink-0" />
                 <input
                   type="text"
-                  placeholder="Mã ưu đãi (Chưa kích hoạt)..."
+                  aria-label="Mã ưu đãi" placeholder="Mã ưu đãi" maxLength={32} disabled={quoting}
                   value={voucherCode}
-                  onChange={(e) => setVoucherCode(e.target.value)}
+                  onChange={(e) => { setVoucherCode(e.target.value); setQuote(null); setVoucherMessage(""); }}
                   className="bg-transparent flex-1 text-xs text-[#3D261D] focus:outline-none placeholder:text-[#6B4235]/50 px-1"
                 />
                 <button
                   type="submit"
                   className="bg-[#3D261D] hover:bg-[#C28D58] text-white px-3 py-1.5 rounded-xl text-xs font-bold transition-colors"
                 >
-                  Áp dụng
+                  {quoting ? "Đang kiểm tra…" : "Áp dụng"}
                 </button>
               </div>
+              {activeQuote && <p role="status">Đã áp dụng {activeQuote.code}. Giảm {formatVND(activeQuote.discountCents / 100)}.</p>}
+              {quote && !activeQuote && <p role="status">Giỏ hàng đã đổi. Áp dụng lại mã hoặc xóa mã trước khi đặt.</p>}
               {voucherMessage && (
                 <p
                   className="text-[10px] font-bold mt-1.5 ml-2 text-[#EF4444]"
@@ -401,8 +417,8 @@ export default function CartDrawer({
                 </div>
                 <button
                   type="button"
-                  disabled={isCreatingOrder}
-                  onClick={onProceedOrder}
+                  disabled={isCreatingOrder || quoting || (!!voucherCode.trim() && !activeQuote)}
+                  onClick={() => onProceedOrder(activeQuote ?? undefined)}
                   className="w-full bg-[#C28D58] hover:bg-[#3D261D] text-white py-2.5 rounded-xl text-xs font-bold transition-colors shadow flex items-center justify-center gap-1.5"
                 >
                   <span>Xác nhận đặt hàng</span>

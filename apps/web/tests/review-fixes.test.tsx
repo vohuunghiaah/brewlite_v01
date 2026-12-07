@@ -109,7 +109,7 @@ describe('PR #41 Review Fixes Verification Suite (FIX-01 through FIX-05)', () =>
       },
     ];
 
-    it('rejects unsupported voucher code and does NOT reduce total payment amount', () => {
+    it('requires a signed-in quote before reducing the checkout total', () => {
       render(
         <CartDrawer
           isOpen={true}
@@ -144,7 +144,7 @@ describe('PR #41 Review Fixes Verification Suite (FIX-01 through FIX-05)', () =>
 
       // Verify unsupported voucher warning is displayed
       expect(
-        screen.getByText(/Tính năng mã ưu đãi \(FR-10\) hiện chưa khả dụng trên hệ thống/i)
+        screen.getByText(/Đăng nhập để áp dụng mã ưu đãi/i)
       ).toBeInTheDocument();
 
       // Verify NO fake discount is applied
