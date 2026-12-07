@@ -18,6 +18,8 @@ import { OrderLifecycle1796515700000 } from './migrations/1796515700000-order-li
 
 import { PaymentEvents1796515800000 } from './migrations/1796515800000-payment-events';
 
+import { StoreOperations1796515900000 } from './migrations/1796515900000-store-operations';
+
 export const migrations = [
   CreateOrderCatalog1731888000000,
   AddCustomizationAndNoteToOrderItems1731974400000,
@@ -30,6 +32,7 @@ export const migrations = [
   OrderCheckouts1796515600000,
   OrderLifecycle1796515700000,
   PaymentEvents1796515800000,
+  StoreOperations1796515900000,
 ];
 
 export function databaseOptions(): DataSourceOptions {

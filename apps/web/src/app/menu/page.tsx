@@ -85,6 +85,7 @@ interface AuthSession {
 }
 
 interface BuzzerTicketData {
+  pickupCode?: string | null;
   orderId: number;
   orderCode: string;
   status: string;
@@ -784,6 +785,7 @@ export default function MenuPage() {
       setBuzzerTicket({
         orderId: pendingOrder.id,
         orderCode: buzzerCode,
+        pickupCode: paidOrder.pickupCode,
         status: paidOrder.status || "PAID",
         pickupMethod,
         tableNumber: pickupMethod === "AT_TABLE" ? tableNumber.trim() : undefined,
@@ -988,6 +990,7 @@ export default function MenuPage() {
 
     setBuzzerTicket({
       orderId: latestOrder.id,
+      pickupCode: latestOrder.pickupCode,
       orderCode: latestOrder.orderCode || `#BL-${latestOrder.id}`,
       status: latestOrder.status,
       pickupMethod: latestOrder.pickupMethod,
@@ -1091,6 +1094,7 @@ export default function MenuPage() {
   useEffect(() => {
     if (!ticketId || !authToken) return;
     const request = new AbortController();
+    let trackHandover = false;
     async function refresh() {
       try {
         const response = await fetch(`${API_URL}/orders/${ticketId}`, {
@@ -1111,14 +1115,22 @@ export default function MenuPage() {
         const order: OrderHistoryItem = await response.json();
         if (request.signal.aborted) return;
         if (order.id !== ticketId || !order.status) throw new Error("Phản hồi đơn hàng không hợp lệ.");
-        setBuzzerTicket((ticket) => (ticket?.orderId === order.id ? { ...ticket, status: order.status } : ticket));
+        trackHandover = !!order.pickupCode && ["PAID","PREPARING","READY"].includes(order.status);
+        setBuzzerTicket((ticket) => (ticket?.orderId === order.id ? { ...ticket, status: order.status, pickupCode: order.pickupCode } : ticket));
         setOrders((history) => history.map((item) => (item.id === order.id ? order : item)));
       } catch {
         if (request.signal.aborted) return;
       }
     }
-    void refresh();
-    return () => request.abort();
+    let busy = false;
+    async function poll() {
+      if (busy || document.hidden) return;
+      busy = true;
+      try { await refresh(); } finally { busy = false; }
+    }
+    void poll();
+    const timer = window.setInterval(() => { if (trackHandover) void poll(); }, 5000);
+    return () => { request.abort(); window.clearInterval(timer); };
   }, [ticketId, authToken, authController]);
 
   // ================= 8. XỬ LÝ AUTH SUBMIT & LOGOUT =================
@@ -1357,6 +1369,11 @@ export default function MenuPage() {
           />
         )}
 
+        {activeNav === "account" && (user?.role === "STAFF" || user?.role === "ADMIN") && (
+          <div className="mx-auto max-w-lg px-4 pt-4">
+            <a href="/store" className="inline-flex min-h-11 items-center rounded-xl bg-[#3d261d] px-5 font-bold text-white">Mở hàng đợi pha chế</a>
+          </div>
+        )}
         {activeNav === "account" && (
           <AccountScreen
             user={user}
@@ -1488,6 +1505,7 @@ export default function MenuPage() {
           }}
           orderId={buzzerTicket.orderId}
           orderCode={buzzerTicket.orderCode}
+          pickupCode={buzzerTicket.pickupCode}
           status={buzzerTicket.status}
           pickupMethod={buzzerTicket.pickupMethod}
           tableNumber={buzzerTicket.tableNumber}

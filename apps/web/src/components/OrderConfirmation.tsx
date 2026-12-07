@@ -10,6 +10,7 @@ interface OrderConfirmationProps {
   onClose: () => void;
   orderId: number;
   orderCode: string;
+  pickupCode?: string | null;
   status?: string;
   pickupMethod: string;
   tableNumber?: string | null;
@@ -71,6 +72,7 @@ export default function OrderConfirmation({
   onClose,
   orderId,
   orderCode,
+  pickupCode,
   status = "PAID",
   pickupMethod,
   tableNumber,
@@ -122,6 +124,10 @@ export default function OrderConfirmation({
       : "Đơn hàng đã được tạo. Vui lòng thanh toán để nhận đồ uống tại quầy.";
     IconComponent = Clock;
     iconBoxBg = "bg-[#F59E0B]";
+  } else if (status === "PREPARING" || status === "READY") {
+    const ready = status === "READY";
+    headerTitle = badgeText = ready ? "Sẵn sàng nhận đồ uống" : "Đang pha chế";
+    headerSubtitle = ready ? "Vui lòng xuất trình mã nhận đồ uống khi nhận đơn." : "Nhân viên đang chuẩn bị đồ uống của bạn.";
   } else if (isCompleted) {
     badgeText = "Hoàn tất";
     badgeColor = "bg-[#10B981]/20 text-[#10B981] border-[#10B981]/30";
@@ -227,6 +233,9 @@ export default function OrderConfirmation({
 
         {/* Order Details Body */}
         <div className="p-5 sm:p-6 bg-white space-y-4">
+          {pickupCode && ["PAID","PREPARING","READY"].includes(status) && <div className="rounded-xl bg-[#faf6f0] p-3 text-center">
+            <p className="text-sm">Mã nhận đồ uống</p><strong className="font-mono text-xl tracking-widest">{pickupCode}</strong>
+          </div>}
           {/* Items Summary */}
           {items && items.length > 0 ? (
             <div className="space-y-2 max-h-36 overflow-y-auto pr-1">

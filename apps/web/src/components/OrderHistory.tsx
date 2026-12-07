@@ -28,6 +28,7 @@ export interface OrderHistoryDetailItem {
 export interface OrderHistoryItem {
   expiresAt?: string | null;
   serverTime?: string;
+  pickupCode?: string | null;
   paymentMode?: "sandbox" | "disabled";
   payable?: boolean;
   id: number;

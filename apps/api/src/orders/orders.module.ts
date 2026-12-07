@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 
 import { AuthModule } from '../auth/auth.module';
+import { StoreOperationsController } from './store-operations.controller';
 import { OrderLifecycleController } from './order-lifecycle.controller';
 import { OrdersController } from './orders.controller';
 import { OrdersService } from './orders.service';
@@ -21,7 +22,7 @@ import { OrderExpiryWorker } from './order-expiry.worker';
       Product,
     ]),
   ],
-  controllers: [OrdersController, OrderLifecycleController],
+  controllers: [OrdersController, OrderLifecycleController, StoreOperationsController],
   providers: [OrdersService, OrderExpiryWorker],
   exports: [OrdersService],
 })
