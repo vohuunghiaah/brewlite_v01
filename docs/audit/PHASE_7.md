@@ -1,6 +1,6 @@
 # Phase 7 · Nghiệp vụ tại cửa hàng
 
-**Acceptance Status: PARTIAL.** Đã triển khai luồng nhân viên và bàn giao. Đã bổ sung hồ sơ liên hệ, hủy đơn chưa thu tiền và khôi phục mật khẩu. Đã tích hợp khuyến mãi vào checkout. Quản trị đã có báo cáo doanh thu, giá vốn, lợi nhuận gộp, tồn và món bán chạy. Sổ điểm đã hỗ trợ tích, đổi, trả và điều chỉnh. Nhà cung cấp và chứng từ đã được tích hợp vào nhập kho. Danh mục bán hàng và một số nghiệp vụ quản trị còn công việc riêng.
+**Acceptance Status: PARTIAL.** Đã triển khai luồng nhân viên và bàn giao. Đã bổ sung hồ sơ liên hệ, hủy đơn chưa thu tiền và khôi phục mật khẩu. Đã tích hợp khuyến mãi vào checkout. Quản trị đã có báo cáo doanh thu, giá vốn, lợi nhuận gộp, tồn và món bán chạy. Sổ điểm đã hỗ trợ tích, đổi, trả và điều chỉnh. Nhà cung cấp và chứng từ đã được tích hợp vào nhập kho. Đã triển khai thực đơn, size/topping, phụ thu, danh bạ quản trị, tra cứu đơn và nhật ký vận hành. Chờ kết quả CI cuối của phạm vi mới.
 
 [PR #34](https://github.com/vohuunghiaah/brewlite_v01/pull/34) tại `c77aa1d680f8847557dd13a22881b7ffc2952814` đã đạt cả bốn [job CI](https://github.com/vohuunghiaah/brewlite_v01/actions/runs/47669377371), gồm kiểm thử bàn giao trên Chromium.
 
@@ -167,3 +167,19 @@ Xem [quy tắc danh bạ và xử lý hồ sơ cập nhật đồng thời](../a
 | Còn lại | Tra cứu nhật ký xuyên nghiệp vụ và quản trị lịch sử đơn. Số liệu thật của cửa hàng chờ quản trị cung cấp. |
 
 Xem [quy tắc tính phụ thu](../architecture/adr/016-menu-options.md).
+
+## Tra cứu đơn hàng và nhật ký vận hành
+
+| Hạng mục | Kết quả |
+|---|---|
+| Trước thay đổi | Hàng đợi chỉ có đơn cần pha hoặc bàn giao. Từng nghiệp vụ có lịch sử riêng, quản trị chưa lọc được sự kiện chung. |
+| Triển khai | GET /store/orders lọc theo trạng thái, mã đơn và tên khách. GET /store/orders/:id trả các dòng đã chốt, chiết khấu và hoàn tiền. POST /store/orders/:id/cancel ghi lý do hủy có điều kiện. GET /store/audit hỗ trợ lọc theo nghiệp vụ, người thực hiện và đơn. |
+| Dữ liệu và phạm vi | StoreAudit1796517000000 bổ sung admin_order_cancellations, chỉ mục và view store_audit_events dùng 18 nguồn. Hàm hủy dùng chung quy tắc của khách và quản trị. Cửa hàng mở lại được diễn biến đơn từ các sự kiện đã ghi nhận. |
+| Kiểm chứng | 31 sự kiện cùng thời điểm trả hai trang 30 + 1, đủ 31 khóa riêng. Trong Chromium, quản trị tìm đơn, ghi lý do, xác nhận hủy và xem lịch sử. Hủy lại cho cùng trạng thái và một bản ghi. Hai đơn mỗi đơn 5 g, một đơn thu tiền và một đơn hủy, kho còn 25 g từ 30 g ban đầu và giữ 0 g. Đơn đã thu không thể hủy. |
+| Hồi quy và quyền | 151/151 API, 80/80 web component, 14/14 web unit. Hai build và lint đạt, tám cảnh báo API kế thừa. Chạy web component tuần tự sau lỗi tạo worker trên Windows. Thiếu phiên bị từ chối 401, nhân viên/khách bị từ chối 403. Đã so lại đủ 57 refs ASM2. |
+| Tệp | Module orders, customer, StoreHistory, /store, migration, Compose, Postman, scripts/e2e-store-history.mjs. |
+| Giới hạn | Kết quả dựa trên nguồn ghi nhận từ khi mỗi nghiệp vụ bắt đầu lưu. Dữ liệu mở bán, thanh toán ngoài sandbox và triển khai thực tế là các điều kiện vận hành riêng. |
+
+Xem [quy tắc truy vết và hủy đơn cửa hàng](../architecture/adr/017-store-history.md).
+
+[PR 44 · Phụ thu](https://github.com/vohuunghiaah/brewlite_v01/pull/44) tại `cd11cd7261693d88e9e12a1e3f84b6ed07f746c4`. Lần CI đầu hoàn thành kịch bản phụ thu rồi hết thời gian đợi thông báo hết hạn biến mất. Kiểm thử khởi động lại cục bộ đã xác nhận thông báo trả HTTP 204 và biến mất, PostgreSQL giải phóng đúng 12 g một lần. Bài kiểm thử nay theo dõi cả phản hồi HTTP và giao diện. [Lịch sử CI](https://github.com/vohuunghiaah/brewlite_v01/actions/runs/47679723160).
