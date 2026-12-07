@@ -1,0 +1,28 @@
+digraph brew {
+ graph [rankdir=LR, bgcolor="white", pad=0.3, nodesep=0.25, ranksep=0.85, label="Đơn hàng", labelloc=t, fontsize=20, fontname="Arial"];
+ node [shape=box,style="rounded,filled",color="#7b6a59",fontname="Arial",fontsize=11];
+ edge [color="#887f78",fontname="Arial",fontsize=9,arrowsize=0.65];
+ "admin_order_cancellations" [fillcolor="#fff4df", label="admin_order_cancellations\nPK (order_id)"];
+ "customer_order_cancellations" [fillcolor="#fff4df", label="customer_order_cancellations\nPK (order_id)"];
+ "order_expiry_notices" [fillcolor="#fff4df", label="order_expiry_notices\nPK (event_id)"];
+ "order_items" [fillcolor="#fff4df", label="order_items\nPK (id)"];
+ "order_status_history" [fillcolor="#fff4df", label="order_status_history\nPK (id)"];
+ "orders" [fillcolor="#fff4df", label="orders\nPK (id)"];
+ "products" [fillcolor="#eaeaea", label="products\nPK (id)"];
+ "promotions" [fillcolor="#eaeaea", label="promotions\nPK (code)"];
+ "store_order_actions" [fillcolor="#fff4df", label="store_order_actions\nPK (id)"];
+ "users" [fillcolor="#eaeaea", label="users\nPK (id)"];
+ "admin_order_cancellations" -> "users" [label="actor_id"];
+ "admin_order_cancellations" -> "orders" [label="order_id"];
+ "customer_order_cancellations" -> "users" [label="actor_id"];
+ "customer_order_cancellations" -> "orders" [label="order_id"];
+ "order_expiry_notices" -> "order_status_history" [label="event_id"];
+ "order_expiry_notices" -> "users" [label="recipient_id"];
+ "order_items" -> "orders" [label="orderId"];
+ "order_items" -> "products" [label="productId"];
+ "order_status_history" -> "orders" [label="order_id"];
+ "orders" -> "users" [label="userId"];
+ "orders" -> "promotions" [label="promotion_code"];
+ "store_order_actions" -> "users" [label="actor_id"];
+ "store_order_actions" -> "orders" [label="order_id"];
+}

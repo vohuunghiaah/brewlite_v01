@@ -75,9 +75,10 @@ try {
   const snapshot = () => sql('SELECT id, name, price, stock, version FROM products ORDER BY id');
   setup('db:migrate');
   setup('db:seed');
-  assert.equal(sql('SELECT count(*) FROM migrations'), '23');
+  assert.equal(sql('SELECT count(*) FROM migrations'), '24');
   assert.equal(sql('SELECT count(*) FROM products'), '15');
   assert.equal(sql("SELECT count(*) FROM information_schema.columns WHERE table_schema='public' AND table_name='users' AND column_name='role'"), '1');
+  compose('run','--rm','--no-deps','-T','api','node','scripts/verify-schema-upgrade.cjs');
   // Simulate an inventory correction. A second seed must preserve it.
   sql('UPDATE products SET stock = stock + 1 WHERE id = (SELECT min(id) FROM products)');
   const seedId = Number(sql("SELECT product_id FROM catalog_seed_map WHERE source_name='Espresso'"));
@@ -86,7 +87,7 @@ try {
   const before = snapshot();
   setup('db:migrate');
   setup('db:seed');
-  assert.equal(sql('SELECT count(*) FROM migrations'), '23');
+  assert.equal(sql('SELECT count(*) FROM migrations'), '24');
   assert.equal(snapshot(), before);
   sql(`UPDATE products SET name='Espresso' WHERE id=${seedId}`);
   console.log('Repeated setup preserved migrations and 15 catalog rows:\n' + before);
@@ -132,10 +133,16 @@ try {
   script('e2e-account-directory.mjs');
   script('e2e-menu-options.mjs');
   script('e2e-store-history.mjs');
+  run(process.execPath,['scripts/schema-model.mjs','--check']);
+  script('verify-data-integrity.mjs');
 
   await verifyExpiryRestart(env, () => compose('stop', 'api'),
     () => compose('up', '-d', '--wait', '--wait-timeout', '90', 'api'));
 
+  // Quiesce writers so source and restored fingerprints refer to the same committed data.
+  compose('stop', 'api');
+  script('verify-database-restore.mjs');
+  compose('up', '-d', '--wait', '--wait-timeout', '90', 'api');
   compose('stop', 'db');
   await health(503, { status: 'error', database: 'down' });
   compose('up', '-d', '--wait', '--wait-timeout', '90', 'db');

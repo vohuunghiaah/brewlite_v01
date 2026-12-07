@@ -4,7 +4,7 @@ import {
   IsOptional,
   IsBoolean,
   IsInt,
-  IsNumberString,
+  Matches,
   Min,
   MinLength,
 } from 'class-validator';
@@ -19,7 +19,7 @@ export class CreateProductDto {
   description?: string | null;
 
   // Giá dạng chuỗi để tương thích PostgreSQL DECIMAL
-  @IsNumberString()
+  @Matches(/^\d{1,8}(?:\.\d{1,2})?$/, {message:'Giá bán phải từ 0 đến 99.999.999,99 đồng.'})
   price!: string;
 
   @IsOptional()

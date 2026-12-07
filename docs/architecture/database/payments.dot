@@ -1,0 +1,19 @@
+digraph brew {
+ graph [rankdir=LR, bgcolor="white", pad=0.3, nodesep=0.25, ranksep=0.85, label="Thanh toán", labelloc=t, fontsize=20, fontname="Arial"];
+ node [shape=box,style="rounded,filled",color="#7b6a59",fontname="Arial",fontsize=11];
+ edge [color="#887f78",fontname="Arial",fontsize=9,arrowsize=0.65];
+ "mock_gateway_refunds" [fillcolor="#fff4df", label="mock_gateway_refunds\nPK (id)"];
+ "mock_gateway_transactions" [fillcolor="#fff4df", label="mock_gateway_transactions\nPK (id)"];
+ "orders" [fillcolor="#eaeaea", label="orders\nPK (id)"];
+ "payment_provider_events" [fillcolor="#fff4df", label="payment_provider_events\nPK (provider, event_id)"];
+ "payment_status_history" [fillcolor="#fff4df", label="payment_status_history\nPK (id)"];
+ "payments" [fillcolor="#fff4df", label="payments\nPK (id)"];
+ "store_refunds" [fillcolor="#fff4df", label="store_refunds\nPK (id)"];
+ "users" [fillcolor="#eaeaea", label="users\nPK (id)"];
+ "payment_provider_events" -> "payments" [label="payment_id"];
+ "payment_status_history" -> "payments" [label="payment_id"];
+ "payments" -> "orders" [label="orderId"];
+ "payments" -> "users" [label="userId"];
+ "store_refunds" -> "users" [label="actor_id"];
+ "store_refunds" -> "payments" [label="payment_id"];
+}
