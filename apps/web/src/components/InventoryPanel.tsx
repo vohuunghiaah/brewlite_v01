@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import {SupplierPanel,type Supplier} from "./SupplierPanel";
 import RecipePanel from "./RecipePanel";
 import { API_URL } from "../app/api-url";
 
@@ -9,7 +10,7 @@ type Ingredient = {
   id: number; name: string; unit: Unit; active: boolean; on_hand: string;
   reserved: string; available: string; unit_cost: string; low_stock: string; needs_restock: boolean;
 };
-type Movement = { id: string; kind: keyof typeof labels; delta: string; balance: string; reason: string; created_at: string };
+type Movement = { supplier_name?:string; invoice_reference?:string; id: string; kind: keyof typeof labels; delta: string; balance: string; reason: string; created_at: string };
 const labels = { RECEIPT: "Nhập kho", ISSUE: "Xuất kho", WASTE: "Hư hỏng", COUNT: "Kiểm kê" };
 const units = { g: "g", ml: "ml", piece: "cái" };
 const field = "block w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-base";
@@ -17,6 +18,7 @@ const submit = "rounded-lg bg-espresso px-4 py-2 font-semibold text-white disabl
 
 export default function InventoryPanel({ token }: { token: string }) {
   const [rows, setRows] = useState<Ingredient[]>([]);
+  const [suppliers,setSuppliers] = useState<Supplier[]>([]);
   const [selected, select] = useState(0);
   const [entries, setEntries] = useState<Movement[]>([]);
   const [kind, setKind] = useState<keyof typeof labels>("RECEIPT");
@@ -29,7 +31,7 @@ export default function InventoryPanel({ token }: { token: string }) {
   const active = rows.find(row => row.id === selected);
 
   const request = useCallback(async (path: string, init: RequestInit = {}) => {
-    const response = await fetch(API_URL + "/inventory/ingredients" + path, {
+    const response = await fetch(API_URL + "/inventory" + path, {
       ...init, cache: "no-store", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
     });
     const data = await response.json();
@@ -43,10 +45,11 @@ export default function InventoryPanel({ token }: { token: string }) {
   useEffect(() => {
     const abort = new AbortController();
     Promise.all([
-      request("", { signal: abort.signal }),
-      selected ? request(`/${selected}/movements`, { signal: abort.signal }) : Promise.resolve([]),
-    ]).then(([list, history]) => {
-      if (!abort.signal.aborted) { setRows(list); setEntries(history); setLoading(false); }
+      request("/ingredients", { signal: abort.signal }),
+      request("/suppliers", { signal: abort.signal }),
+      selected ? request(`/ingredients/${selected}/movements`, { signal: abort.signal }) : Promise.resolve([]),
+    ]).then(([list, supplierList, history]) => {
+      if (!abort.signal.aborted) { setRows(list); setSuppliers(supplierList); setEntries(history); setLoading(false); }
     }).catch(err => {
       if (!abort.signal.aborted) { setRows([]); setEntries([]); setError(err.message); setLoading(false); }
     });
@@ -68,15 +71,15 @@ export default function InventoryPanel({ token }: { token: string }) {
       if (movement) {
         const payload = JSON.stringify([selected, input]);
         if (intent.current?.payload !== payload) intent.current = { payload, key: crypto.randomUUID() };
-        await request(`/${selected}/movements`, {
-          method: "POST", body: JSON.stringify({ ...input, requestId: intent.current.key }),
+        await request(`/ingredients/${selected}/movements`, {
+          method: "POST", body: JSON.stringify({ ...input, supplierId:input.supplierId ? Number(input.supplierId) : undefined, invoiceReference:input.invoiceReference || undefined, requestId: intent.current.key }),
         });
         intent.current = null;
         form.reset(); setKind("RECEIPT");
         setNotice("Đã ghi phiếu kho.");
       } else {
         const body = selected ? { ...input, active: input.active === "on" } : input;
-        const row = await request(selected ? "/" + selected : "", {
+        const row = await request(selected ? "/ingredients/" + selected : "/ingredients", {
           method: selected ? "PATCH" : "POST", body: JSON.stringify(body),
         });
         id = row.id; setNotice("Đã lưu nguyên liệu.");
@@ -121,7 +124,12 @@ export default function InventoryPanel({ token }: { token: string }) {
               <label>Loại phiếu<select className={field} name="kind" value={kind} onChange={e => setKind(e.target.value as keyof typeof labels)}>{Object.entries(labels).map(([v,label]) => <option key={v} value={v}>{label}</option>)}</select></label>
               <label>Đơn vị phiếu<select className={field} name="unit">{(active.unit === "g" ? ["g","kg"] : active.unit === "ml" ? ["ml","l"] : ["piece"]).map(u => <option key={u} value={u}>{u === "piece" ? "cái" : u}</option>)}</select></label>
               <label>{kind === "COUNT" ? "Số lượng đếm thực tế" : "Số lượng"}<input className={field} name="quantity" inputMode="decimal" required /></label>
-              {kind === "RECEIPT" && <label>Tổng giá nhập (đ)<input className={field} name="receiptCost" inputMode="decimal" required /></label>}
+              {kind === "RECEIPT" && <>
+                <label>Tổng giá nhập (đ)<input className={field} name="receiptCost" inputMode="decimal" required /></label>
+                <label>Nhà cung cấp của phiếu<select className={field} name="supplierId"><option value="">Chưa ghi nhà cung cấp</option>
+                  {suppliers.filter(s=>s.active).map(s=><option key={s.id} value={s.id}>{s.code} · {s.name}</option>)}</select></label>
+                <label>Số chứng từ nhà cung cấp<input className={field} name="invoiceReference" maxLength={80}/></label>
+              </>}
               <label>Lý do<input className={field} name="reason" maxLength={250} required /></label>
               <button className={submit} disabled={busy}>Ghi phiếu kho</button>
             </fieldset>
@@ -129,10 +137,14 @@ export default function InventoryPanel({ token }: { token: string }) {
           <h3 className="font-bold">Lịch sử gần nhất · {active.name}</h3>
           {entries.length ? <ul className="divide-y divide-cream-dark">{entries.map(m => <li className="py-2 text-sm" key={m.id}>
             <strong>{labels[m.kind]}</strong> · {m.delta} {units[active.unit]} · Tồn sau phiếu {m.balance} {units[active.unit]}<br/>
-            {new Date(m.created_at).toLocaleString("vi-VN")} · {m.reason}
+            {new Date(m.created_at).toLocaleString("vi-VN")} · {m.reason}{m.supplier_name && " · "+m.supplier_name}{m.invoice_reference && " · "+m.invoice_reference}
           </li>)}</ul> : <p>Chưa có phiếu kho.</p>}
         </>}
       </>}
+      <SupplierPanel suppliers={suppliers} save={async (id,body)=>{
+        await request(id ? "/suppliers/"+id : "/suppliers",{method:id?"PUT":"POST",body:JSON.stringify(body)});
+        setSuppliers(await request("/suppliers"));
+      }}/>
       {!loading && !error && <RecipePanel token={token} ingredients={rows} />}
     </section>
   );

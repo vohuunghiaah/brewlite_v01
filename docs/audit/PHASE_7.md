@@ -1,6 +1,6 @@
 # Phase 7 · Nghiệp vụ tại cửa hàng
 
-**Acceptance Status: PARTIAL.** Đã triển khai luồng nhân viên và bàn giao. Đã bổ sung hồ sơ liên hệ, hủy đơn chưa thu tiền và khôi phục mật khẩu. Đã tích hợp khuyến mãi vào checkout. Quản trị đã có báo cáo doanh thu, giá vốn, lợi nhuận gộp, tồn và món bán chạy. Sổ điểm đã hỗ trợ tích, đổi, trả và điều chỉnh. Danh mục, nhà cung cấp và một số nghiệp vụ quản trị còn công việc riêng.
+**Acceptance Status: PARTIAL.** Đã triển khai luồng nhân viên và bàn giao. Đã bổ sung hồ sơ liên hệ, hủy đơn chưa thu tiền và khôi phục mật khẩu. Đã tích hợp khuyến mãi vào checkout. Quản trị đã có báo cáo doanh thu, giá vốn, lợi nhuận gộp, tồn và món bán chạy. Sổ điểm đã hỗ trợ tích, đổi, trả và điều chỉnh. Nhà cung cấp và chứng từ đã được tích hợp vào nhập kho. Danh mục bán hàng và một số nghiệp vụ quản trị còn công việc riêng.
 
 [PR #34](https://github.com/vohuunghiaah/brewlite_v01/pull/34) tại `c77aa1d680f8847557dd13a22881b7ffc2952814` đã đạt cả bốn [job CI](https://github.com/vohuunghiaah/brewlite_v01/actions/runs/47669377371), gồm kiểm thử bàn giao trên Chromium.
 
@@ -105,3 +105,16 @@ Xem [quy tắc, migration và trình tự ghi sổ](../architecture/adr/010-loya
 | Giới hạn | Chỉ hoàn toàn bộ, trước pha hoặc sau bàn giao. Cổng sandbox trong thử nghiệm. Kho thực tế phải kiểm kê nếu cần nhập lại nguyên liệu. Có 57 refs ASM2 khớp bản ghi ban đầu. |
 
 Xem [trình tự phê duyệt, đối soát và xác nhận](../architecture/adr/011-store-refunds.md).
+
+## Nhà cung cấp và phiếu nhập
+
+| Hạng mục | Kết quả |
+|---|---|
+| Trước thay đổi | Phiếu nhập có số lượng và giá vốn nhưng thiếu nguồn giao và mã chứng từ. |
+| Migration và API | Suppliers1796516500000 thêm suppliers, supplier_changes và thông tin nguồn trên phiếu. GET/POST /inventory/suppliers, PUT /inventory/suppliers/:id. POST /inventory/ingredients/:id/movements nhận supplierId và invoiceReference trên phiếu nhập. |
+| Luồng quản trị | Tạo, cập nhật hoặc ngừng giao trong phần Kho nguyên liệu. Nhà cung cấp và số chứng từ hiển thị trên lịch sử phiếu với tên lúc giao hàng. |
+| Kiểm chứng | Qua Chromium, nhập 1,5 l với giá 45.000 đ tạo số dư 1.500 ml và giá vốn 30 đ/ml. Sau đổi tên và ngừng giao, thử lại trả đúng phiếu cũ. Đổi chứng từ khi dùng lại khóa, nhập mới từ nhà cung cấp ngừng giao và sửa trên phiên bản cũ đều bị từ chối. Khách chưa đăng nhập nhận 401, nhân viên nhận 403. PostgreSQL ghi đủ hai sự kiện quản trị. |
+| Hồi quy | 151/151 API, 80/80 web component, 14/14 web unit. Build và lint của hai ứng dụng thành công. API còn tám cảnh báo kế thừa. Dữ liệu nhà cung cấp, công thức và tồn thực tế chờ quản trị nhập. |
+| Tệp và phạm vi | Module inventory, migration, InventoryPanel, SupplierPanel, Postman, scripts/e2e-suppliers.mjs và kiểm thử Compose. Các phiếu cũ giữ nguyên được nguồn đã ghi nhận. 57 refs ASM2 khớp bản ghi Phase 0. |
+
+Xem [quy tắc ghi nhận nhà cung cấp và chứng từ](../architecture/adr/012-suppliers.md).
