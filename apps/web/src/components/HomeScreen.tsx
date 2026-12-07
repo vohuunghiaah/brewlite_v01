@@ -219,7 +219,7 @@ export default function HomeScreen({
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          {CATEGORY_CARDS.map((cat) => (
+          {CATEGORY_CARDS.filter(card => !products.some(item => item.categoryName) || products.some(item => item.categoryName === card.categoryQuery)).map((cat) => (
             <div
               key={cat.id}
               onClick={() => onNavigateToMenu(cat.categoryQuery)}

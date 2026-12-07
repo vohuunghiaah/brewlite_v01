@@ -1357,6 +1357,7 @@ export default function MenuPage() {
           <MenuScreen
             isHomeView={false}
             products={filteredProducts}
+            categories={products.some(p => p.categoryName) ? ["Tất cả", ...new Set(products.map(p => String(getCategory(p))))] : undefined}
             loading={loading}
             error={error}
             onRetry={refreshProducts}

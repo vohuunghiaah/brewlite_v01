@@ -34,6 +34,8 @@ import { Suppliers1796516500000 } from './migrations/1796516500000-suppliers';
 
 import { PerishableLots1796516600000 } from './migrations/1796516600000-perishable-lots';
 
+import { ProductCatalog1796516700000 } from './migrations/1796516700000-product-catalog';
+
 export const migrations = [
   CreateOrderCatalog1731888000000,
   AddCustomizationAndNoteToOrderItems1731974400000,
@@ -54,6 +56,7 @@ export const migrations = [
   StoreRefunds1796516400000,
   Suppliers1796516500000,
   PerishableLots1796516600000,
+  ProductCatalog1796516700000,
 ];
 
 export function databaseOptions(): DataSourceOptions {
