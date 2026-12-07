@@ -13,6 +13,7 @@
 
 Mở **Tài khoản → Mở hàng đợi pha chế** hoặc /store. Bộ đếm tính trên trang hiện tại. Kiểm tra cảnh báo nguyên liệu và thời điểm cập nhật. Khi báo lỗi tải dữ liệu, dùng **Tải lại** trước khi xử lý một đơn cũ.
 
+- Khi xem một đơn đang chờ pha, đang pha hoặc chờ giao, nhân viên và quản trị có thể chọn **Chuyển trạng thái đơn** ngay trong lịch sử của mình. Quản trị cũng có thể mở đơn trong **Tra cứu và quản lý đơn hàng** và chọn cùng liên kết.
 - Chọn **Nhận đơn**, xem cỡ, ghi chú, tùy chọn, số lượng và cách nhận. Nếu người khác đã nhận, kiểm tra trạng thái mới.
 - Chọn **Bắt đầu pha** rồi **Pha xong** khi đồ uống sẵn sàng. Dùng **Báo sự cố** để ghi vấn đề thực tế. Không ghi dữ liệu thanh toán hoặc mật khẩu vào ghi chú.
 - Đối chiếu đơn và nhập mã khách đưa. Chỉ giao sau khi **Xác nhận giao** thành công. Mã sai giữ đơn ở trạng thái sẵn sàng. Không tự đoán mã. Khi quyền bị thu hồi, đăng nhập lại với tài khoản hợp lệ.

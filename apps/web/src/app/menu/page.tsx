@@ -1388,6 +1388,7 @@ export default function MenuPage() {
 
         {activeNav === "orders" && (
           <OrderHistory
+            canManageOrders={user?.role === "STAFF" || user?.role === "ADMIN"}
             key={user?.id}
             paymentHistory={authToken ? { apiUrl: API_URL, token: authToken } : undefined}
             orders={orders}
