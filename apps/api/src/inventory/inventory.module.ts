@@ -4,9 +4,12 @@ import { AdminGuard } from '../auth/admin.guard';
 import { InventoryController } from './inventory.controller';
 import { InventoryService } from './inventory.service';
 
+import { RecipesController } from './recipes.controller';
+import { RecipesService } from './recipes.service';
+
 @Module({
   imports: [AuthModule],
-  controllers: [InventoryController],
-  providers: [AdminGuard, InventoryService],
+  controllers: [InventoryController, RecipesController],
+  providers: [AdminGuard, InventoryService, RecipesService],
 })
 export class InventoryModule {}

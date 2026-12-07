@@ -17,6 +17,9 @@ export enum ProductSize {
 
 @Entity('order_items')
 export class OrderItem {
+  @Column({ name: 'recipe_snapshot', type: 'jsonb', nullable: true, select: false, insert: false, update: false })
+  recipeSnapshot?: Record<string, unknown> | null;
+
   @PrimaryGeneratedColumn()
   id: number;
 
