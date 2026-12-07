@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import type { FormEvent } from "react";
+import { checkoutIntent, forgetCheckout, rememberedCheckoutKey } from "./checkout-intent.mjs";
 import { fetchProducts } from "./products.mjs";
 import {
   createAuthController,
@@ -99,6 +100,23 @@ async function quotePortions(productId:number, size:CustomizationOption["size"],
   return capacity as number;
 }
 
+function ticketItemsFromOrder(order:OrderHistoryItem):CartItem[] {
+  return Array.isArray(order.items)
+        ? order.items.map((i) => ({
+            key: `hist-pay-${order.id}-${i.id}`,
+            productId: i.productId,
+            productName: i.productName || `Món #${i.productId}`,
+            basePrice: Number(i.unitPrice) || 0,
+            size: i.size || "SMALL",
+            toppings: Array.isArray(i.toppings) ? i.toppings : [],
+            note: i.note || "",
+            unitPrice: Number(i.unitPrice) || 0,
+            quantity: Number(i.quantity) || 1,
+            subtotal: Number(i.subtotal) || (Number(i.unitPrice) || 0) * (Number(i.quantity) || 1),
+          }))
+        : [];
+}
+
 export default function MenuPage() {
   const pathname = usePathname();
   const initialView: NavView = pathname === "/" ? "home" : "menu";
@@ -187,6 +205,22 @@ export default function MenuPage() {
   const [reorderNotice, setReorderNotice] = useState("");
 
   // External store controllers
+  useEffect(()=>{
+    const key=user && rememberedCheckoutKey(user.id);
+    if (!authToken || !key) return;
+    const controller=new AbortController();
+    fetch(`${API_URL}/orders/checkouts/${key}`,{headers:{Authorization:"Bearer "+authToken},signal:controller.signal,cache:"no-store"})
+      .then(async response=>{
+        if (!response.ok || controller.signal.aborted) return;
+        const order=await response.json();
+        if (controller.signal.aborted || rememberedCheckoutKey(user.id)!==key) return;
+        if (order.payable) {
+          setPendingOrder({id:order.id,status:order.status,expiresAt:order.expiresAt,totalAmount:Number(order.totalAmount),items:ticketItemsFromOrder(order),isHistorical:true});
+        } else { forgetCheckout(user.id); }
+      }).catch(()=>{ /* A subsequent submission with the same key recovers an uncertain response. */ });
+    return ()=>controller.abort();
+  },[authToken,user]);
+
   const modalController = useMemo(
     () => createMenuModalController({ apiUrl: API_URL }),
     []
@@ -557,10 +591,12 @@ export default function MenuPage() {
       }
 
       const cartRevision = await cart.flush();
+      const intent = await checkoutIntent(user!.id,{...payload,cartRevision});
+      headers["Idempotency-Key"]=intent.key;
       const response = await fetch(`${API_URL}/orders`, {
         method: "POST",
         headers,
-        body: JSON.stringify({...payload,cartRevision}),
+        body: JSON.stringify({...payload,cartRevision,checkoutSessionId:intent.session}),
       });
 
       const responseText = await response.text();
@@ -577,6 +613,18 @@ export default function MenuPage() {
         throw new Error(Array.isArray(detail) ? detail.join(", ") : detail);
       }
 
+      if (data.expiresAt) {
+        const state = await fetch(`${API_URL}/orders/checkouts/${intent.key}`, {
+          headers: {Authorization: "Bearer "+authToken}, cache: "no-store",
+        });
+        if (!state.ok) throw new Error("Chưa xác minh được trạng thái đơn. Hãy thử lại để tiếp tục.");
+        const current = await state.json();
+        if (authController.getState().token !== authToken) return;
+        if (!current.payable) {
+          forgetCheckout(user!.id);
+          throw new Error("Đơn đã kết thúc thanh toán. Kiểm tra lịch sử đơn trước khi tạo đơn mới.");
+        }
+      }
       const orderId = data.id;
       const orderStatus = data.status || "PENDING";
       if (orderId !== undefined) {
@@ -718,6 +766,7 @@ export default function MenuPage() {
       });
 
       // Xóa giỏ hàng phiên hiện tại nếu đơn thanh toán là đơn hiện tại, không xóa giỏ hàng nếu là đơn cũ
+      if (user) forgetCheckout(user.id);
       cart.refresh();
       setIsCartOpen(false);
       setIsBuzzerOpen(true);
@@ -982,20 +1031,7 @@ export default function MenuPage() {
 
       // PATCH-B: Historical Ticket Items Must Never Use Current Cart
       // Use only items from the backend order. If missing or invalid, map to an empty array.
-      const mappedItems: CartItem[] = Array.isArray(freshOrder.items)
-        ? freshOrder.items.map((i) => ({
-            key: `hist-pay-${freshOrder.id}-${i.id}`,
-            productId: i.productId,
-            productName: i.productName || `Món #${i.productId}`,
-            basePrice: Number(i.unitPrice) || 0,
-            size: i.size || "SMALL",
-            toppings: Array.isArray(i.toppings) ? i.toppings : [],
-            note: i.note || "",
-            unitPrice: Number(i.unitPrice) || 0,
-            quantity: Number(i.quantity) || 1,
-            subtotal: Number(i.subtotal) || (Number(i.unitPrice) || 0) * (Number(i.quantity) || 1),
-          }))
-        : [];
+      const mappedItems = ticketItemsFromOrder(freshOrder);
 
       setPendingOrder({
         id: freshOrder.id,
@@ -1126,6 +1162,7 @@ export default function MenuPage() {
 
   function handleLogout() {
     cart.signOut();
+    if (user) forgetCheckout(user.id);
     setIsPaymentOpen(false);
     setIsCartOpen(false);
     setPendingOrder(null);
@@ -1362,6 +1399,7 @@ export default function MenuPage() {
         onAcceptPrices={cart.notice.includes("đã đổi giá") ? ()=>setCartItems([...cartItems]) : undefined}
         orderError={orderError}
         onNewOrder={() => {
+          if (user) forgetCheckout(user.id);
           setPendingOrder(null);
           setShowCheckoutForm(true);
           setOrderError("");

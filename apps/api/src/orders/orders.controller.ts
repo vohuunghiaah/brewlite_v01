@@ -1,6 +1,6 @@
 import {
   BadRequestException,
-  Controller,
+  Controller, Header, Headers,
   Get,
   Post,
   Body,
@@ -46,12 +46,25 @@ export class OrdersController {
     return this.ordersService.findOne(id, user.id);
   }
 
+  @Get('checkouts/:key') @Header('Cache-Control','private, no-store')
+  resume(@Param('key') key:string,@CurrentUser() user:AuthenticatedUser) {
+    return this.ordersService.resumeCheckout(this.validateKey(key),user.id);
+  }
+
+  private validateKey(value?:string) {
+    if (!value || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)) {
+      throw new BadRequestException('Idempotency-Key phải là UUID v4 cho lần checkout.');
+    }
+    return value.toLowerCase();
+  }
+
   // POST /orders
   @Post()
   create(
     @Body() createOrderDto: CreateOrderDto,
+    @Headers('idempotency-key') key:string | undefined,
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    return this.ordersService.create(createOrderDto, user.id);
+    return this.ordersService.create(createOrderDto, user.id, this.validateKey(key));
   }
 }

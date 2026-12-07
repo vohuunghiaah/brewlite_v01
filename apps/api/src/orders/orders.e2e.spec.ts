@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
+import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { App } from 'supertest/types';
 import { OrdersController } from './orders.controller';
@@ -40,6 +41,12 @@ describe('Orders Endpoints (e2e / integration)', () => {
   const mockDataSource = {
     transaction: jest.fn(async (cb: any) => {
       const manager = {
+        query: async (sql:string,params:unknown[])=>{
+          if (sql.includes('AS recent')) return [{recent:0}];
+          if (sql.includes('AS open')) return [{open:0}];
+          if (sql.includes('INSERT INTO checkout_sessions')) return [{id:1,response:JSON.parse(String(params[4]))}];
+          return [];
+        },
         getRepository: (entityClass: any) => {
           if (entityClass === Product) {
             return {
@@ -131,7 +138,7 @@ describe('Orders Endpoints (e2e / integration)', () => {
     };
 
     const res = await request(app.getHttpServer())
-      .post('/orders')
+      .post('/orders').set('Idempotency-Key',randomUUID())
       .send(payload)
       .expect(201);
 
@@ -161,7 +168,7 @@ describe('Orders Endpoints (e2e / integration)', () => {
     };
 
     const res = await request(app.getHttpServer())
-      .post('/orders')
+      .post('/orders').set('Idempotency-Key',randomUUID())
       .send(payload)
       .expect(400);
 
@@ -184,7 +191,7 @@ describe('Orders Endpoints (e2e / integration)', () => {
     };
 
     await request(app.getHttpServer())
-      .post('/orders')
+      .post('/orders').set('Idempotency-Key',randomUUID())
       .send(payload)
       .expect(400);
   });
@@ -202,7 +209,7 @@ describe('Orders Endpoints (e2e / integration)', () => {
     };
 
     await request(app.getHttpServer())
-      .post('/orders')
+      .post('/orders').set('Idempotency-Key',randomUUID())
       .send(payload)
       .expect(404);
   });

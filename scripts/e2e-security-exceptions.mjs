@@ -17,6 +17,7 @@ async function apiRequest(path, options = {}) {
     ...options,
     headers: {
       'Content-Type': 'application/json',
+      ...(path==='/orders' && options.method==='POST' ? {'Idempotency-Key':crypto.randomUUID()} : {}),
       ...options.headers,
     },
   });
