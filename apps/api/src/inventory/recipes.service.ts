@@ -68,6 +68,10 @@ export class RecipesService {
   }
 
   private async calculate(selection: CartRecipeLineDto[], cart: CartRecipeLineDto[], tx: EntityManager = this.db.manager) {
+    const recipeRows = (lines: CartRecipeLineDto[], fixed: boolean) =>
+      lines.map(({ productId, size, quantity, toppings }) => ({ productId, size, quantity, toppings, fixed }));
+    const rows = [...recipeRows(selection, false), ...recipeRows(cart, true)];
+
     // One PostgreSQL snapshot covers selected recipe versions, availability and costs.
     const [result] = await tx.query(`WITH cart AS (
       SELECT * FROM jsonb_to_recordset($1::jsonb) AS l("productId" int,size text,quantity int,toppings jsonb,fixed boolean)
@@ -98,7 +102,7 @@ export class RecipesService {
       (SELECT coalesce(jsonb_agg(jsonb_build_object('ingredientId',id,'name',name,'unit',unit,
              'required',required::text,'available',available::text) ORDER BY id),'[]') FROM needs) AS ingredients,
       (SELECT coalesce(jsonb_agg(DISTINCT id) FILTER (WHERE id IS NOT NULL),'[]') FROM selected) AS "recipeIds"
-      FROM coverage`, [JSON.stringify([...selection.map(line => ({...line,fixed:false})), ...cart.map(line => ({...line,fixed:true}))])]);
+      FROM coverage`, [JSON.stringify(rows)]);
     return result;
   }
 }
