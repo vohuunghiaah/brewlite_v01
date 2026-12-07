@@ -6,6 +6,7 @@ import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { ProductsModule } from './products/products.module';
 import { OrdersModule } from './orders/orders.module';
+import { CustomerModule } from './customer/customer.module';
 import { AuthModule } from './auth/auth.module';
 import { PaymentsModule } from './payments/payments.module';
 import { databaseOptions } from './database';
@@ -33,6 +34,7 @@ import { HealthController } from './health.controller';
       }),
     }),
 
+    CustomerModule,
     CartModule,
     InventoryModule,
     ProductsModule,

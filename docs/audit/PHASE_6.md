@@ -1,6 +1,6 @@
 # Phase 6 · Thanh toán và đối soát sandbox
 
-**Acceptance Status: PARTIAL.** Đã chạy luồng callback trên PostgreSQL thật và Chromium. Chờ kết quả CI cho PR của phase.
+**Acceptance Status: PASS.** [PR #33](https://github.com/vohuunghiaah/brewlite_v01/pull/33) tại `f7a215acda1ba138961e637f4cc69e60ea77fbb6` đạt cả bốn [job CI](https://github.com/vohuunghiaah/brewlite_v01/actions/runs/47669007015). Lần chạy đầu dừng ở bước mở lịch sử trong Chromium. Bài kiểm thử hiện mở đúng vé bằng mã đơn và xác minh cả phản hồi API lẫn nội dung hiển thị.
 
 | Mục | Kết quả |
 |---|---|

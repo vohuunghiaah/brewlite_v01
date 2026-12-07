@@ -54,6 +54,7 @@ interface OrderHistoryProps {
   onRetry?: () => void;
   isAuthenticated: boolean;
   onOpenLogin: () => void;
+  onCancel?: (id: number) => Promise<void>;
   onReorder: (order: OrderHistoryItem) => void;
   onViewConfirmationTicket: (order: OrderHistoryItem) => void;
   onPayOrder?: (order: OrderHistoryItem) => void;
@@ -70,6 +71,7 @@ export default function OrderHistory({
   isAuthenticated,
   onOpenLogin,
   onReorder,
+  onCancel,
   onViewConfirmationTicket,
   onPayOrder,
   reorderNotice,
@@ -78,6 +80,9 @@ export default function OrderHistory({
   const [tab, setTab] = useState<"processing" | "completed" | "cancelled">("processing");
   const [expandedOrders, setExpandedOrders] = useState<Record<number, boolean>>({});
 
+  const [confirmCancel,setConfirmCancel] = useState<number | null>(null);
+  const [cancelling,setCancelling] = useState(false);
+  const [cancelError,setCancelError] = useState("");
   const toggleExpand = (id: number) => {
     setExpandedOrders((prev) => ({ ...prev, [id]: !prev[id] }));
   };
@@ -426,6 +431,17 @@ export default function OrderHistory({
                     </div>
                   )}
 
+                  {confirmCancel===order.id && onCancel && <section aria-label="Xác nhận hủy đơn" className="rounded-lg border p-3">
+                    <p>Hủy đơn #{order.id} và giải phóng nguyên liệu đã giữ?</p>
+                    <button type="button" className="min-h-11 px-3 font-semibold underline" disabled={cancelling} onClick={async()=>{
+                      setCancelling(true);setCancelError("");
+                      try { await onCancel(order.id);setConfirmCancel(null); }
+                      catch(error) {setCancelError(error instanceof Error ? error.message : "Chưa hủy được đơn.");}
+                      finally {setCancelling(false);}
+                    }}>Xác nhận hủy</button>
+                    <button type="button" className="min-h-11 px-3" disabled={cancelling} onClick={()=>setConfirmCancel(null)}>Giữ đơn</button>
+                    {cancelError && <p role="alert">{cancelError}</p>}
+                  </section>}
                   {/* Footer actions: Total, Details, Reorder */}
                   <div className="flex items-center justify-between pt-2">
                     <div>
@@ -453,6 +469,11 @@ export default function OrderHistory({
                       >
                         Xem vé xác nhận {orderCode}
                       </button>
+
+                      {onCancel && order.expiresAt && ["PENDING","PAYMENT_FAILED"].includes(order.status) && (
+                        <button type="button" aria-expanded={confirmCancel===order.id}
+                          className="min-h-10 px-2 text-xs font-semibold underline" onClick={()=>{setConfirmCancel(order.id);setCancelError("");}}>Hủy đơn</button>
+                      )}
 
                       {/* Pay button for PENDING orders */}
                       {(order.status === "PENDING" || order.status === "PAYMENT_FAILED") && onPayOrder && (

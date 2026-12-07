@@ -1,5 +1,11 @@
 # Exercise the files built from the checkout, independently of host caches and .env files.
 services:
+  mail:
+    image: axllent/mailpit:v1.34.1
+    ports:
+      - "127.0.0.1:${TEST_MAIL_PORT:-18025}:8025"
+    networks:
+      - brewlite-network
   api:
     volumes: !reset []
     command: npm start

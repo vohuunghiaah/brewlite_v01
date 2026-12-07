@@ -206,6 +206,7 @@ export default function AuthModal({
                 : "Đăng ký tài khoản"}
             </button>
           </div>
+          {mode === "login" && <a className="inline-flex min-h-10 items-center text-sm underline" href="/password">Quên mật khẩu?</a>}
         </form>
       </div>
     </div>

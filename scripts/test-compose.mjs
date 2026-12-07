@@ -24,6 +24,8 @@ const settings = {
   POSTGRES_PORT: process.env.TEST_DB_PORT || '15432',
   POSTGRES_PASSWORD: randomBytes(32).toString('hex'),
   JWT_SECRET: randomBytes(48).toString('hex'), JWT_EXPIRES_IN: '1d',
+  RESET_MAIL_HOST: 'mail', RESET_MAIL_PORT: '1025', RESET_MAIL_FROM: 'brewlite@example.invalid',
+  RESET_TOKEN_SECRET: randomBytes(32).toString('hex'), TEST_MAIL_PORT: process.env.TEST_MAIL_PORT || '18025',
   PAYMENT_PROVIDER: 'sandbox', PAYMENT_SANDBOX_CONTROLS: 'true', PAYMENT_WEBHOOK_SECRET: randomBytes(32).toString('hex'),
   WEB_PORT: webPort, API_PORT: apiPort,
   NEXT_PUBLIC_API_URL: `http://localhost:${apiPort}`, API_INTERNAL_URL: 'http://api:3001',
@@ -36,6 +38,7 @@ const env = {
   DB_NAME: settings.POSTGRES_DB, DB_USER: settings.POSTGRES_USER, NODE_ENV: 'test',
   RUN_PG_TESTS: 'false', DB_DIRECT_PSQL: 'false',
   WEB_URL: settings.FRONTEND_URL, API_URL: settings.NEXT_PUBLIC_API_URL,
+  TEST_MAIL_URL: 'http://localhost:'+settings.TEST_MAIL_PORT,
   SCREENSHOT_DIR: evidence, ARTIFACTS_DIR: '',
 };
 function run(file, args) {
@@ -72,7 +75,7 @@ try {
   const snapshot = () => sql('SELECT id, name, price, stock, version FROM products ORDER BY id');
   setup('db:migrate');
   setup('db:seed');
-  assert.equal(sql('SELECT count(*) FROM migrations'), '12');
+  assert.equal(sql('SELECT count(*) FROM migrations'), '13');
   assert.equal(sql('SELECT count(*) FROM products'), '15');
   assert.equal(sql("SELECT count(*) FROM information_schema.columns WHERE table_schema='public' AND table_name='users' AND column_name='role'"), '1');
   // Simulate an inventory correction. A second seed must preserve it.
@@ -80,7 +83,7 @@ try {
   const before = snapshot();
   setup('db:migrate');
   setup('db:seed');
-  assert.equal(sql('SELECT count(*) FROM migrations'), '12');
+  assert.equal(sql('SELECT count(*) FROM migrations'), '13');
   assert.equal(snapshot(), before);
   console.log('Repeated setup preserved migrations and 15 catalog rows:\n' + before);
 
@@ -114,6 +117,7 @@ try {
   script('e2e-checkout-intent.mjs');
   script('e2e-payment-webhook.mjs');
   script('e2e-store-queue.mjs');
+  script('e2e-customer-account.mjs');
 
   await verifyExpiryRestart(env, () => compose('stop', 'api'),
     () => compose('up', '-d', '--wait', '--wait-timeout', '90', 'api'));

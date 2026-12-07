@@ -7,7 +7,7 @@ import {
   MinLength,
 } from 'class-validator';
 
-function wellFormedString(value: unknown) {
+export function wellFormedString(value: unknown) {
   // Reject lone UTF-16 surrogates before validator.js tries to encode them.
   if (
     typeof value === 'string' &&
