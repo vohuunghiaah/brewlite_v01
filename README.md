@@ -51,3 +51,5 @@ Bộ nghiệm thu tạo môi trường tạm riêng. Không dùng thông tin đ�
 | Vận hành | [Triển khai, cảnh báo, sao lưu và khôi phục](docs/operations/RELEASE.md) · [Diễn tập staging](docs/audit/PHASE_13.md) · [Nghiệm thu theo phase](docs/audit) |
 
 Mã chạy hiện hành nằm trong apps/api và apps/web. BrewLite phát triển từ ASM1 và ASM2. Các thư mục frontend, backend và docs/history/asm2 lưu tài liệu hoặc mã tham chiếu trước tích hợp. [Báo cáo tiếp nhận](docs/audit/BASELINE_MIGRATION_REPORT.md) và [bảng đối chiếu tệp](docs/audit/ASM2_FILE_INVENTORY.md) ghi nguồn gốc và ngoại lệ.
+
+Hồ sơ Scrum của Sprint 1 gồm [backlog](docs/scrum/product-backlog.md), [kế hoạch](docs/scrum/sprint-01.md), [tiến độ](docs/scrum/sprint-01-progress.md), [tiêu chí hoàn thành](docs/scrum/definition-of-done.md) và [bảng theo dõi](docs/scrum/github-project-tracking.md).
