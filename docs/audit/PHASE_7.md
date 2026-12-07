@@ -118,3 +118,7 @@ Xem [trình tự phê duyệt, đối soát và xác nhận](../architecture/adr
 | Tệp và phạm vi | Module inventory, migration, InventoryPanel, SupplierPanel, Postman, scripts/e2e-suppliers.mjs và kiểm thử Compose. Các phiếu cũ giữ nguyên được nguồn đã ghi nhận. 57 refs ASM2 khớp bản ghi Phase 0. |
 
 Xem [quy tắc ghi nhận nhà cung cấp và chứng từ](../architecture/adr/012-suppliers.md).
+
+[PR #38 · BrewPoints](https://github.com/vohuunghiaah/brewlite_v01/pull/38) tại `64fb8bf` đạt bốn [job CI](https://github.com/vohuunghiaah/brewlite_v01/actions/runs/47676344839). Hai bộ chọn Chromium cho size và mã ưu đãi đã được gắn tên truy cập cụ thể sau khi giỏ có thêm tùy chọn đổi điểm.
+
+[PR #39 · Hoàn tiền](https://github.com/vohuunghiaah/brewlite_v01/pull/39) tại `7a4393ca5ae8708b7342062e236007e2e5006445` đạt bốn [job CI](https://github.com/vohuunghiaah/brewlite_v01/actions/runs/47676359680). [PR #40 · Nhà cung cấp](https://github.com/vohuunghiaah/brewlite_v01/pull/40) tại `2f81ad5336c2bc2f533fc3458768fa55e7fc7084` có [kết quả CI theo commit](https://github.com/vohuunghiaah/brewlite_v01/actions/runs/47676653422).

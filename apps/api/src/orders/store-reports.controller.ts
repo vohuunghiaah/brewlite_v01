@@ -40,8 +40,8 @@ export class StoreReportsController {
         (array_agg(i."productName" ORDER BY e.occurred_at DESC,i.id DESC))[1] AS name,sum(i.quantity)::text AS quantity
         FROM report_payment_events e JOIN order_items i ON i."orderId"=e.order_id
         WHERE e.sale AND ${period} GROUP BY i."productId" ORDER BY sum(i.quantity) DESC,i."productId" LIMIT 10`,args);
-      const stock = await tx.query(`SELECT id,name,unit,on_hand AS "onHand",reserved,on_hand-reserved AS available,low_stock AS threshold,
-        on_hand-reserved<=low_stock AS low,active FROM ingredients ORDER BY name,id`);
+      const stock = await tx.query(`SELECT id,name,unit,on_hand AS "onHand",reserved,saleable_ingredient(ingredients) AS available,low_stock AS threshold,
+        saleable_ingredient(ingredients)<=low_stock AS low,active FROM ingredients ORDER BY name,id`);
       const [coverage] = await tx.query(`SELECT count(*)::int AS "untrackedPayments" FROM payments p
         WHERE p.status IN ('SUCCESS','REFUND_PENDING','REFUNDED') AND
           NOT EXISTS (SELECT FROM payment_status_history h WHERE h.payment_id=p.id AND h.status IN ('SUCCESS','REFUND_PENDING','REFUNDED') AND

@@ -74,7 +74,7 @@ export class RecipesService {
         ORDER BY r.version DESC LIMIT 1
       ) r ON true
     ), needs AS (
-      SELECT i.id,i.name,i.unit,i.active,i.unit_cost,i.on_hand-i.reserved AS available,
+      SELECT i.id,i.name,i.unit,i.active,i.unit_cost,saleable_ingredient(i) AS available,
              sum(CASE WHEN s.fixed THEN s.quantity*l.quantity ELSE 0 END) AS in_cart,
              sum(CASE WHEN s.fixed THEN 0 ELSE s.quantity*l.quantity END) AS required
       FROM selected s JOIN recipe_items l ON l.recipe_id=s.id JOIN ingredients i ON i.id=l.ingredient_id

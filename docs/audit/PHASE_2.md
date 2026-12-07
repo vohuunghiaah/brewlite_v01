@@ -1,6 +1,6 @@
 # Phase 2 · Nguyên liệu và công thức
 
-**Acceptance Status: PARTIAL.** Sổ kho và phép tính khả năng pha đã có database, API, UI và test. Nhánh checkout áp dụng giữ nguyên liệu khi tạo đơn. Đã nghiệm thu điều kiện mở bán và giữ kho theo giỏ. Hạng mục quản lý lô và hạn dùng của nguyên liệu dễ hỏng vẫn mở trong backlog.
+**Acceptance Status: PARTIAL.** Sổ kho và phép tính khả năng pha đã có database, API, UI và test. Nhánh checkout áp dụng giữ nguyên liệu khi tạo đơn. Đã nghiệm thu điều kiện mở bán và giữ kho theo giỏ. Quản lý lô và hạn dùng đã qua kiểm thử PostgreSQL và Chromium cục bộ. Trạng thái toàn phase chờ xác minh CI của thay đổi này.
 
 | Hạng mục | Kết quả kiểm chứng |
 |---|---|
@@ -33,3 +33,18 @@ Các ca tích hợp nằm trong ingredient-checkout.postgres.integration.spec.ts
 [PR checkout #29](https://github.com/vohuunghiaah/brewlite_v01/pull/29) tại `0600e4919900ed80f69cff1f3f2cc3e962321250` đã qua [bốn job CI](https://github.com/vohuunghiaah/brewlite_v01/actions/runs/47568331140). API đạt 142/142, kiểm tra khởi động đạt 1/1, web component đạt 80/80 và Chromium/PostgreSQL đạt 14/14 bước. Gitleaks thành công. Ở database cục bộ trống, 15/15 món có số ly khả dụng bằng 0 sau migration và seed. Qua Chromium, quản trị nhập 1,5 l và lập công thức size S 150 ml. API công khai trả 10 ly size S và 0 ly size L cho cùng món. Không cần dữ liệu khách hàng hoặc định mức thật để thực hiện các phép thử này.
 
 Kiểm tra nguồn đối chiếu đủ 57 Git refs với bản ghi lúc bắt đầu. [Diff của PR](https://github.com/vohuunghiaah/brewlite_v01/pull/29/files) liệt kê toàn bộ tệp thay đổi. Cửa hàng cần công thức và số lượng đã kiểm kê trước khi mở bán.
+
+## Nguyên liệu dễ hỏng
+
+| Hạng mục | Kết quả |
+|---|---|
+| Trước thay đổi | Tồn nguyên liệu dùng số thực tế trừ giữ chỗ. Nguyên liệu hết hạn chưa được lọc khỏi số ly bán được. |
+| Migration | PerishableLots1796516600000, bảng ingredient_lots và order_lot_allocations, liên kết với phiếu kho. Giữ nguyên ý nghĩa nguyên liệu chưa quản lý lô. |
+| API và giao diện | Quản trị bật theo lô khi tạo hoặc khi nguyên liệu trống. Phiếu nhập nhận lotCode/expiresOn. Phiếu xuất, hư hỏng và kiểm kê dùng lotCode. GET /inventory/ingredients/:id/lots trả số dư, lượng giữ và hạn dùng. Giao diện kho hiển thị tồn theo lô và các lô xuất cho đơn. |
+| Giữ nguyên liệu | Tính trên lô còn hạn trong cả cửa sổ giữ đơn. Ưu tiên hạn gần nhất, có thể chia một đơn qua nhiều lô. Ghi số liệu nguyên liệu và lô trong cùng transaction. |
+| Bằng chứng PostgreSQL + Chromium | 42 g tồn gồm 30 g đã hết hạn, 5 g lô sớm và 7 g lô sau. Mỗi ly cần 6 g, API chỉ cho hai ly. Đơn đầu giữ 5+1 g. Hai khách tranh phần cuối, chỉ một khách giữ được 6 g. Thu tiền, hoàn giữ khi hết hạn, hủy hàng 30 g và kiểm kê về 4 g đều khớp tổng kho. Không được xuất lô đã hết hạn hay kiểm kê thấp hơn phần đã giữ. |
+| Hồi quy | Kịch bản lô và kịch bản nhà cung cấp đạt trên PostgreSQL thật và Chromium. 151/151 API, 80/80 web component và 14/14 web unit. Hai build và lint đạt. Tám cảnh báo kế thừa ở API. |
+| Thay đổi | Module inventory, migration, cảnh báo nhân viên, báo cáo quản trị, InventoryPanel, Postman, Compose và scripts/e2e-perishable-lots.mjs. Nhân viên/khách không có quyền đọc API lô quản trị. |
+| Dữ liệu thực tế | 15 món vẫn chờ công thức và số tồn đã kiểm kê do quản trị nhập. So đủ 57 refs ASM2 với baseline. |
+
+Xem [quy tắc phân bổ và sơ đồ dữ liệu lô](../architecture/adr/013-perishable-lots.md).

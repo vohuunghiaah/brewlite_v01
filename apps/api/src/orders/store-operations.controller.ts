@@ -62,8 +62,8 @@ export class StoreOperationsController {
   @Get('stock-alerts')
   @Header('Cache-Control','private, no-store')
   alerts() {
-    return this.db.query(`SELECT id,name,unit,on_hand-reserved AS available,low_stock AS threshold
-      FROM ingredients WHERE active AND on_hand-reserved<=low_stock ORDER BY name,id`);
+    return this.db.query(`SELECT id,name,unit,saleable_ingredient(ingredients) AS available,low_stock AS threshold
+      FROM ingredients WHERE active AND saleable_ingredient(ingredients)<=low_stock ORDER BY name,id`);
   }
 
   @Post('orders/:id/actions')
