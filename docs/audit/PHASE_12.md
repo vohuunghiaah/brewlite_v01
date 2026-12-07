@@ -1,6 +1,8 @@
 # Phase 12 · Kiểm thử nghiệm thu
 
-**Acceptance Status: PARTIAL.** Đã chạy kiểm thử tăng cường cục bộ. Chờ kết quả toàn bộ nhánh trên CI.
+**Acceptance Status: PASS.** [PR #51](https://github.com/vohuunghiaah/brewlite_v01/pull/51) tại `864b3bacd1dfef44981085fd70504844203b36aa` đạt [4/4 nhóm kiểm tra](https://github.com/vohuunghiaah/brewlite_v01/actions/runs/47685384679).
+
+Trên Linux, 155 kiểm thử API, 1 kiểm thử E2E Jest riêng, 14 đơn vị web và 81 thành phần web đều đạt. Tổng 251 đạt, 0 thất bại, 0 bỏ qua trong bốn bộ này. Kịch bản Compose được tính riêng. [Nhật ký tích hợp](https://github.com/vohuunghiaah/brewlite_v01/actions/runs/47685384679/job/146195613466) xác nhận cả hai thứ tự thu và hủy, khôi phục sau mất phản hồi và phục hồi 38 đơn cùng 44 bảng, 27 sequence và 4 view. Đợt 100 yêu cầu cùng khóa trên Linux với 4 CPU logic, 16 GiB RAM cho p50 221 ms, p95 264 ms, p99 269 ms và 355 yêu cầu/giây, tối đa 9 tiến trình chờ khóa trong 22 lần lấy mẫu.
 
 | Hạng mục | Bằng chứng |
 |---|---|

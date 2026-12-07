@@ -1946,7 +1946,7 @@
               "listen": "prerequest",
               "script": {
                 "exec": [
-                  "if (pm.environment.get('accessToken') == null || pm.environment.get('promotionCode') == null || pm.environment.get('cartRevision') == null) pm.execution.skipRequest();"
+                  "if ([null, undefined, ''].includes(pm.environment.get('accessToken')) || [null, undefined, ''].includes(pm.environment.get('promotionCode')) || [null, undefined, ''].includes(pm.environment.get('cartRevision'))) pm.execution.skipRequest();"
                 ]
               }
             },
@@ -1977,7 +1977,7 @@
               "listen": "prerequest",
               "script": {
                 "exec": [
-                  "if (pm.environment.get('adminToken') == null) pm.execution.skipRequest();"
+                  "if ([null, undefined, ''].includes(pm.environment.get('adminAccessToken'))) pm.execution.skipRequest();"
                 ]
               }
             },
@@ -2016,7 +2016,7 @@
               "listen": "prerequest",
               "script": {
                 "exec": [
-                  "if (pm.environment.get('adminToken') == null || pm.environment.get('promotionCampaignJson') == null) pm.execution.skipRequest();"
+                  "if ([null, undefined, ''].includes(pm.environment.get('adminAccessToken')) || [null, undefined, ''].includes(pm.environment.get('promotionCampaignJson'))) pm.execution.skipRequest();"
                 ]
               }
             },
@@ -2047,7 +2047,7 @@
               "listen": "prerequest",
               "script": {
                 "exec": [
-                  "if (pm.environment.get('adminToken') == null || pm.environment.get('promotionCodeToRetire') == null) pm.execution.skipRequest();"
+                  "if ([null, undefined, ''].includes(pm.environment.get('adminAccessToken')) || [null, undefined, ''].includes(pm.environment.get('promotionCodeToRetire'))) pm.execution.skipRequest();"
                 ]
               }
             },
@@ -2083,7 +2083,7 @@
               "listen": "prerequest",
               "script": {
                 "exec": [
-                  "if (!pm.environment.get('adminToken') || !pm.environment.get('reportFrom') || !pm.environment.get('reportTo')) pm.execution.skipRequest();"
+                  "if (!pm.environment.get('adminAccessToken') || !pm.environment.get('reportFrom') || !pm.environment.get('reportTo')) pm.execution.skipRequest();"
                 ]
               }
             },
@@ -2119,7 +2119,7 @@
               "listen": "prerequest",
               "script": {
                 "exec": [
-                  "if (pm.environment.get('accessToken') == null) pm.execution.skipRequest();"
+                  "if ([null, undefined, ''].includes(pm.environment.get('accessToken'))) pm.execution.skipRequest();"
                 ]
               }
             },
@@ -2158,7 +2158,7 @@
               "listen": "prerequest",
               "script": {
                 "exec": [
-                  "if (pm.environment.get('accessToken') == null || pm.environment.get('rewardPoints') == null || pm.environment.get('cartRevision') == null) pm.execution.skipRequest();"
+                  "if ([null, undefined, ''].includes(pm.environment.get('accessToken')) || [null, undefined, ''].includes(pm.environment.get('rewardPoints')) || [null, undefined, ''].includes(pm.environment.get('cartRevision'))) pm.execution.skipRequest();"
                 ]
               }
             },
@@ -2197,7 +2197,7 @@
               "listen": "prerequest",
               "script": {
                 "exec": [
-                  "if (pm.environment.get('adminToken') == null || pm.environment.get('rewardRate') == null || pm.environment.get('rewardRevision') == null) pm.execution.skipRequest();"
+                  "if ([null, undefined, ''].includes(pm.environment.get('adminAccessToken')) || [null, undefined, ''].includes(pm.environment.get('rewardRate')) || [null, undefined, ''].includes(pm.environment.get('rewardRevision'))) pm.execution.skipRequest();"
                 ]
               }
             },
@@ -2236,7 +2236,7 @@
               "listen": "prerequest",
               "script": {
                 "exec": [
-                  "if (pm.environment.get('adminToken') == null || pm.environment.get('rewardAdjustmentJson') == null) pm.execution.skipRequest();"
+                  "if ([null, undefined, ''].includes(pm.environment.get('adminAccessToken')) || [null, undefined, ''].includes(pm.environment.get('rewardAdjustmentJson'))) pm.execution.skipRequest();"
                 ]
               }
             },
@@ -2272,7 +2272,7 @@
               "listen": "prerequest",
               "script": {
                 "exec": [
-                  "if (!pm.environment.get('adminToken') || !pm.environment.get('orderId')) pm.execution.skipRequest();"
+                  "if (!pm.environment.get('adminAccessToken') || !pm.environment.get('orderId')) pm.execution.skipRequest();"
                 ]
               }
             },
@@ -2311,7 +2311,7 @@
               "listen": "prerequest",
               "script": {
                 "exec": [
-                  "if (!pm.environment.get('adminToken') || !pm.environment.get('testRefundPaymentId') || !pm.environment.get('testRefundApprovalJson')) pm.execution.skipRequest();"
+                  "if (!pm.environment.get('adminAccessToken') || !pm.environment.get('testRefundPaymentId') || !pm.environment.get('testRefundApprovalJson')) pm.execution.skipRequest();"
                 ]
               }
             },
@@ -2347,7 +2347,7 @@
               "listen": "prerequest",
               "script": {
                 "exec": [
-                  "if (!pm.environment.get('adminToken')) pm.execution.skipRequest();"
+                  "if (!pm.environment.get('adminAccessToken')) pm.execution.skipRequest();"
                 ]
               }
             },
@@ -2386,7 +2386,7 @@
               "listen": "prerequest",
               "script": {
                 "exec": [
-                  "if (!pm.environment.get('adminToken') || !pm.environment.get('newSupplierJson')) pm.execution.skipRequest();"
+                  "if (!pm.environment.get('adminAccessToken') || !pm.environment.get('newSupplierJson')) pm.execution.skipRequest();"
                 ]
               }
             },
@@ -2425,7 +2425,7 @@
               "listen": "prerequest",
               "script": {
                 "exec": [
-                  "if (!pm.environment.get('adminToken') || !pm.environment.get('supplierId') || !pm.environment.get('editSupplierJson')) pm.execution.skipRequest();"
+                  "if (!pm.environment.get('adminAccessToken') || !pm.environment.get('supplierId') || !pm.environment.get('editSupplierJson')) pm.execution.skipRequest();"
                 ]
               }
             },
@@ -2464,7 +2464,7 @@
               "listen": "prerequest",
               "script": {
                 "exec": [
-                  "if (!pm.environment.get('adminToken') || !pm.environment.get('ingredientId') || !pm.environment.get('supplierReceiptJson')) pm.execution.skipRequest();"
+                  "if (!pm.environment.get('adminAccessToken') || !pm.environment.get('ingredientId') || !pm.environment.get('supplierReceiptJson')) pm.execution.skipRequest();"
                 ]
               }
             },
@@ -2500,7 +2500,7 @@
               "listen": "prerequest",
               "script": {
                 "exec": [
-                  "if (!pm.environment.get('adminToken') || !pm.environment.get('ingredientId')) pm.execution.skipRequest();"
+                  "if (!pm.environment.get('adminAccessToken') || !pm.environment.get('ingredientId')) pm.execution.skipRequest();"
                 ]
               }
             },
@@ -2536,7 +2536,7 @@
               "listen": "prerequest",
               "script": {
                 "exec": [
-                  "if (!pm.environment.get('adminToken')) pm.execution.skipRequest();"
+                  "if (!pm.environment.get('adminAccessToken')) pm.execution.skipRequest();"
                 ]
               }
             },
@@ -2575,7 +2575,7 @@
               "listen": "prerequest",
               "script": {
                 "exec": [
-                  "if (!pm.environment.get('adminToken') || !pm.environment.get('newCategoryName')) pm.execution.skipRequest();"
+                  "if (!pm.environment.get('adminAccessToken') || !pm.environment.get('newCategoryName')) pm.execution.skipRequest();"
                 ]
               }
             },
@@ -2614,7 +2614,7 @@
               "listen": "prerequest",
               "script": {
                 "exec": [
-                  "if (!pm.environment.get('adminToken') || !pm.environment.get('categoryId') || !pm.environment.get('newCategoryName') || !pm.environment.get('categoryRevision')) pm.execution.skipRequest();"
+                  "if (!pm.environment.get('adminAccessToken') || !pm.environment.get('categoryId') || !pm.environment.get('newCategoryName') || !pm.environment.get('categoryRevision')) pm.execution.skipRequest();"
                 ]
               }
             },
@@ -2653,7 +2653,7 @@
               "listen": "prerequest",
               "script": {
                 "exec": [
-                  "if (!pm.environment.get('adminToken') || !pm.environment.get('newProductName') || !pm.environment.get('categoryId')) pm.execution.skipRequest();"
+                  "if (!pm.environment.get('adminAccessToken') || !pm.environment.get('newProductName') || !pm.environment.get('categoryId')) pm.execution.skipRequest();"
                 ]
               }
             },
@@ -2692,7 +2692,7 @@
               "listen": "prerequest",
               "script": {
                 "exec": [
-                  "if (!pm.environment.get('adminToken') || !pm.environment.get('newProductName') || !pm.environment.get('productId') || !pm.environment.get('categoryId') || !pm.environment.get('productVersion')) pm.execution.skipRequest();"
+                  "if (!pm.environment.get('adminAccessToken') || !pm.environment.get('newProductName') || !pm.environment.get('productId') || !pm.environment.get('categoryId') || !pm.environment.get('productVersion')) pm.execution.skipRequest();"
                 ]
               }
             },
@@ -2723,7 +2723,7 @@
               "listen": "prerequest",
               "script": {
                 "exec": [
-                  "if (!pm.environment.get('adminToken')) pm.execution.skipRequest();"
+                  "if (!pm.environment.get('adminAccessToken')) pm.execution.skipRequest();"
                 ]
               }
             },
@@ -2883,7 +2883,7 @@
               "listen": "prerequest",
               "script": {
                 "exec": [
-                  "if (!pm.environment.get('adminToken')) pm.execution.skipRequest();"
+                  "if (!pm.environment.get('adminAccessToken')) pm.execution.skipRequest();"
                 ]
               }
             },
@@ -2922,7 +2922,7 @@
               "listen": "prerequest",
               "script": {
                 "exec": [
-                  "if (!pm.environment.get('adminToken') || !pm.environment.get('newToppingName')) pm.execution.skipRequest();"
+                  "if (!pm.environment.get('adminAccessToken') || !pm.environment.get('newToppingName')) pm.execution.skipRequest();"
                 ]
               }
             },
@@ -2961,7 +2961,7 @@
               "listen": "prerequest",
               "script": {
                 "exec": [
-                  "if (!pm.environment.get('adminToken') || !pm.environment.get('menuOptionId') || !pm.environment.get('optionRevision') || !pm.environment.get('optionLabel')) pm.execution.skipRequest();"
+                  "if (!pm.environment.get('adminAccessToken') || !pm.environment.get('menuOptionId') || !pm.environment.get('optionRevision') || !pm.environment.get('optionLabel')) pm.execution.skipRequest();"
                 ]
               }
             },
@@ -2997,7 +2997,7 @@
               "listen": "prerequest",
               "script": {
                 "exec": [
-                  "if (!pm.environment.get('adminToken')) pm.execution.skipRequest();"
+                  "if (!pm.environment.get('adminAccessToken')) pm.execution.skipRequest();"
                 ]
               }
             },
@@ -3028,7 +3028,7 @@
               "listen": "prerequest",
               "script": {
                 "exec": [
-                  "if (!pm.environment.get('adminToken') || !pm.environment.get('orderId')) pm.execution.skipRequest();"
+                  "if (!pm.environment.get('adminAccessToken') || !pm.environment.get('orderId')) pm.execution.skipRequest();"
                 ]
               }
             },
@@ -3059,7 +3059,7 @@
               "listen": "prerequest",
               "script": {
                 "exec": [
-                  "if (!pm.environment.get('adminToken') || !pm.environment.get('orderId')) pm.execution.skipRequest();"
+                  "if (!pm.environment.get('adminAccessToken') || !pm.environment.get('orderId')) pm.execution.skipRequest();"
                 ]
               }
             },
@@ -3098,7 +3098,7 @@
               "listen": "prerequest",
               "script": {
                 "exec": [
-                  "if (!pm.environment.get('adminToken') || !pm.environment.get('unpaidOrderId') || !pm.environment.get('cancelReason')) pm.execution.skipRequest();"
+                  "if (!pm.environment.get('adminAccessToken') || !pm.environment.get('unpaidOrderId') || !pm.environment.get('cancelReason')) pm.execution.skipRequest();"
                 ]
               }
             },
