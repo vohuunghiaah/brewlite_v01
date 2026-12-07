@@ -8,6 +8,8 @@ import { IngredientLedger1796515200000 } from './migrations/1796515200000-ingred
 
 import { RecipeVersions1796515300000 } from './migrations/1796515300000-recipe-versions';
 
+import { ReserveIngredients1796515400000 } from './migrations/1796515400000-reserve-ingredients';
+
 export const migrations = [
   CreateOrderCatalog1731888000000,
   AddCustomizationAndNoteToOrderItems1731974400000,
@@ -15,6 +17,7 @@ export const migrations = [
   AddPaymentsAndStockOcc1732147200000,
   IngredientLedger1796515200000,
   RecipeVersions1796515300000,
+  ReserveIngredients1796515400000,
 ];
 
 export function databaseOptions(): DataSourceOptions {

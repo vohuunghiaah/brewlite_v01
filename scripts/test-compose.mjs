@@ -70,7 +70,7 @@ try {
   const snapshot = () => sql('SELECT id, name, price, stock, version FROM products ORDER BY id');
   setup('db:migrate');
   setup('db:seed');
-  assert.equal(sql('SELECT count(*) FROM migrations'), '6');
+  assert.equal(sql('SELECT count(*) FROM migrations'), '7');
   assert.equal(sql('SELECT count(*) FROM products'), '15');
   assert.equal(sql("SELECT count(*) FROM information_schema.columns WHERE table_schema='public' AND table_name='users' AND column_name='role'"), '1');
   // Simulate an inventory correction. A second seed must preserve it.
@@ -78,7 +78,7 @@ try {
   const before = snapshot();
   setup('db:migrate');
   setup('db:seed');
-  assert.equal(sql('SELECT count(*) FROM migrations'), '6');
+  assert.equal(sql('SELECT count(*) FROM migrations'), '7');
   assert.equal(snapshot(), before);
   console.log('Repeated setup preserved migrations and 15 catalog rows:\n' + before);
 
@@ -101,7 +101,9 @@ try {
   compose('up', '-d', '--wait', '--wait-timeout', '180');
   compose('ps');
   await health(200, { status: 'ok', database: 'up' });
-  assert.equal((await (await fetch(env.API_URL + '/products')).json()).length, 15);
+  const openingMenu = await (await fetch(env.API_URL + '/products')).json();
+  assert.equal(openingMenu.length, 15);
+  assert.ok(openingMenu.every(product => product.stock === 0), 'Unconfigured opening menu must have zero saleable portions');
   script('test-env-safety.mjs');
   script('e2e-mvp-acceptance.mjs');
   script('e2e-security-exceptions.mjs');

@@ -1266,6 +1266,28 @@
           }
         }
       ]
+    },
+    {
+      "name": "Khả năng mở bán",
+      "item": [
+        {
+          "name": "Số phần có thể thêm theo giỏ",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/products/availability",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"selection\":{\"productId\":{{productId}},\"size\":\"SMALL\",\"toppings\":[],\"quantity\":1},\"cart\":[]}"
+            }
+          }
+        }
+      ]
     }
   ]
 }

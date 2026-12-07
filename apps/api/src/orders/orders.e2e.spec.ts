@@ -20,6 +20,7 @@ describe('Orders Endpoints (e2e / integration)', () => {
     price: '45000.00',
     isAvailable: true,
     stock: 10,
+    recipeCapacity: 10,
   } as Product;
 
   const mockOrderRepository = {

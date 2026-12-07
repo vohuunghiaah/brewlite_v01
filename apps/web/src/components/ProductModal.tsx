@@ -14,12 +14,15 @@ export interface CustomizationOption {
   quantity: number;
 }
 
+export type GetAvailability = (id: number, size: CustomizationOption["size"], toppings: string[], signal?: AbortSignal) => Promise<number>;
+
 interface ProductModalProps {
   product: Product | null;
   isOpen: boolean;
   loadingDetail?: boolean;
   detailError?: string;
   cartCount?: number;
+  getAvailability?: GetAvailability;
   onClose: () => void;
   onAddToCart: (customization: CustomizationOption) => void;
 }
@@ -52,6 +55,7 @@ function ProductModalInner({
   loadingDetail,
   detailError,
   cartCount = 0,
+  getAvailability,
   onClose,
   onAddToCart,
 }: {
@@ -59,6 +63,7 @@ function ProductModalInner({
   loadingDetail?: boolean;
   detailError?: string;
   cartCount?: number;
+  getAvailability?: GetAvailability;
   onClose: () => void;
   onAddToCart: (customization: CustomizationOption) => void;
 }) {
@@ -70,17 +75,32 @@ function ProductModalInner({
   const [qty, setQty] = useState<number>(1);
   const [imgLoaded, setImgLoaded] = useState(false);
 
-  const badgeInfo = getStockBadgeInfo(product);
+  const key = JSON.stringify([product.id, size, toppings]);
+  const [quote, setQuote] = useState<{key:string; capacity:number; source:GetAvailability} | null>(null);
+  useEffect(() => {
+    if (!getAvailability) return;
+    const controller = new AbortController();
+    getAvailability(product.id, size, toppings, controller.signal).then(capacity => {
+      if (!controller.signal.aborted) setQuote({key, capacity, source:getAvailability});
+    }).catch(() => {
+      if (!controller.signal.aborted) setQuote(null);
+    });
+    return () => controller.abort();
+  }, [key, product.id, size, toppings, getAvailability]);
+  const stock = getAvailability
+    ? (quote?.key === key && quote.source === getAvailability ? quote.capacity : undefined)
+    : product.stock;
+  const badgeInfo = getStockBadgeInfo({...product, stock});
   const isOutOfStock = badgeInfo.isOutOfStock;
-  const stock = product.stock;
+  const counted = getAvailability ? 0 : cartCount;
   const isStockKnown =
     typeof stock === "number" &&
     !isNaN(stock) &&
     stock >= 0;
   const availableToAdd = isStockKnown && typeof stock === "number"
-    ? Math.max(0, stock - cartCount)
+    ? Math.max(0, stock - counted)
     : 0;
-  const isMaxInCart = isStockKnown && typeof stock === "number" && cartCount >= stock;
+  const isMaxInCart = isStockKnown && typeof stock === "number" && counted >= stock;
 
   const basePrice = Number(product.price);
   const sizeSurcharge = SIZES.find((s) => s.id === size)?.surcharge || 0;
@@ -89,7 +109,8 @@ function ProductModalInner({
     return sum + (item?.price || 0);
   }, 0);
   const unitPrice = basePrice + sizeSurcharge + toppingTotal;
-  const totalPrice = unitPrice * qty;
+  const selectedQty = isStockKnown ? Math.max(1, Math.min(qty, availableToAdd)) : qty;
+  const totalPrice = unitPrice * selectedQty;
 
   const toggleTopping = (name: string) => {
     setToppings((prev) =>
@@ -352,7 +373,7 @@ function ProductModalInner({
                 -
               </button>
               <span className="text-base font-black text-[#3D261D] w-7 text-center">
-                {qty}
+                {selectedQty}
               </span>
               <button
                 type="button"
@@ -400,6 +421,7 @@ export default function ProductModal({
   loadingDetail,
   detailError,
   cartCount = 0,
+  getAvailability,
   onClose,
   onAddToCart,
 }: ProductModalProps) {
@@ -423,6 +445,7 @@ export default function ProductModal({
       loadingDetail={loadingDetail}
       detailError={detailError}
       cartCount={cartCount}
+      getAvailability={getAvailability}
       onClose={onClose}
       onAddToCart={onAddToCart}
     />

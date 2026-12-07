@@ -33,6 +33,8 @@ import AccountScreen from "../../components/AccountScreen";
 import { ToastContainer, ToastItem } from "../../components/Toast";
 
 interface OrderResponse {
+  totalAmount?: string | number;
+  expiresAt?: string | null;
   id?: number;
   customerName?: string;
   status?: string;
@@ -40,6 +42,7 @@ interface OrderResponse {
 }
 
 interface PendingOrderState {
+  expiresAt?: string | null;
   id: number;
   status: string;
   totalAmount?: number;
@@ -80,6 +83,20 @@ interface BuzzerTicketData {
   tableNumber?: string;
   totalAmount: number;
   items: CartItem[];
+}
+
+type CartSelection = Pick<CartItem, "productId" | "size" | "toppings" | "quantity">;
+
+async function quotePortions(productId:number, size:CustomizationOption["size"], toppings:string[], items:CartSelection[], signal?:AbortSignal) {
+  const cart = items.map(({productId,size,toppings,quantity}) => ({productId,size,toppings,quantity}));
+  const response = await fetch(`${API_URL}/products/availability`, {
+    method:"POST", signal, headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({selection:{productId,size,toppings,quantity:1},cart}),
+  });
+  if (!response.ok) throw new Error("Chưa kiểm tra được nguyên liệu.");
+  const {capacity} = await response.json();
+  if (!Number.isSafeInteger(capacity) || capacity < 0) throw new Error("Số lượng khả dụng chưa xác định.");
+  return capacity as number;
 }
 
 export default function MenuPage() {
@@ -229,6 +246,9 @@ export default function MenuPage() {
   }, []);
 
   // ================= 4. THÊM MÓN & QUẢN LÝ GIỎ HÀNG =================
+  const getAvailability = useCallback((productId:number, size:CustomizationOption["size"], toppings:string[], signal?:AbortSignal) =>
+    quotePortions(productId, size, toppings, cartItems, signal), [cartItems]);
+
   const addItemToCart = useCallback(
     (
       product: Product,
@@ -258,7 +278,7 @@ export default function MenuPage() {
         .filter((item) => item.productId === product.id)
         .reduce((sum, item) => sum + item.quantity, 0);
 
-      if (currentInCart + quantity > stock) {
+      if (product.recipeCapacity === undefined && currentInCart + quantity > stock) {
         showToast(
           `Không thể thêm ${quantity} ly. Số lượng trong giỏ (${currentInCart} ly) sẽ vượt quá tồn kho (${stock} ly).`,
           "warning"
@@ -338,17 +358,28 @@ export default function MenuPage() {
   );
 
   const handleQuickAdd = useCallback(
-    (product: Product) => {
+    async (product: Product) => {
+      if (product.recipeCapacity !== undefined) {
+        try {
+          if (await getAvailability(product.id, "SMALL", []) < 1) {
+            showToast("Không còn đủ nguyên liệu cho size S trong giỏ này.", "warning");
+            return;
+          }
+        } catch {
+          showToast("Chưa kiểm tra được nguyên liệu. Vui lòng thử lại.", "warning");
+          return;
+        }
+      }
       const added = addItemToCart(product, "SMALL", [], "", 1);
       if (added) {
         showToast(`Đã thêm ${product.name} vào giỏ hàng ☕`, "success");
       }
     },
-    [addItemToCart, showToast]
+    [addItemToCart, getAvailability, showToast]
   );
 
   const updateCartItemQuantity = useCallback(
-    (key: string, delta: number) => {
+    async (key: string, delta: number) => {
       setPendingOrder(null);
       if (delta > 0) {
         const targetItem = cartItems.find((item) => item.key === key);
@@ -369,7 +400,17 @@ export default function MenuPage() {
             const currentTotal = cartItems
               .filter((item) => item.productId === targetItem.productId)
               .reduce((sum, item) => sum + item.quantity, 0);
-            if (currentTotal + delta > stock) {
+            if (targetProduct.recipeCapacity !== undefined) {
+              try {
+                if (await getAvailability(targetItem.productId, targetItem.size, targetItem.toppings) < delta) {
+                  showToast("Không đủ nguyên liệu để tăng số lượng.", "warning");
+                  return;
+                }
+              } catch {
+                showToast("Chưa kiểm tra được nguyên liệu. Vui lòng thử lại.", "warning");
+                return;
+              }
+            } else if (currentTotal + delta > stock) {
               showToast(
                 `Không thể tăng thêm. Tồn kho của ${targetItem.productName} chỉ còn ${stock} ly.`,
                 "warning"
@@ -400,7 +441,7 @@ export default function MenuPage() {
       });
       setOrderError("");
     },
-    [cartItems, products, setCartItems, showToast]
+    [cartItems, products, getAvailability, setCartItems, showToast]
   );
 
   const removeCartItem = useCallback(
@@ -535,7 +576,8 @@ export default function MenuPage() {
         setPendingOrder({
           id: orderId,
           status: orderStatus,
-          totalAmount: totalCartPrice,
+          expiresAt: data.expiresAt,
+          totalAmount: Number(data.totalAmount ?? totalCartPrice),
           items: [...cartItems],
           isHistorical: false,
         });
@@ -612,8 +654,10 @@ export default function MenuPage() {
       const data = await res.json().catch(() => ({}));
 
       if ((res.ok || res.status === 409) && data.status === "REFUNDED") {
-        setPendingOrder((prev) => (prev ? { ...prev, status: "CANCELLED" } : null));
+        const expired = data.order?.status === "EXPIRED";
+        setPendingOrder((prev) => (prev ? { ...prev, status: expired ? "EXPIRED" : "CANCELLED" } : null));
         setPaymentError(
+          expired ? "Khoản thu đến sau hạn giữ nguyên liệu đã được hoàn. Bạn có thể tạo đơn mới." :
           `Rất tiếc, sản phẩm vừa hết hàng khi bạn đang thanh toán. Giao dịch đã được hoàn tiền tự động (Mã hoàn: ${
             data.refundKey || "Đã bồi hoàn"
           }). Đơn hàng đã hủy an toàn.`
@@ -761,6 +805,7 @@ export default function MenuPage() {
       return;
     }
 
+    const planned: CartSelection[] = [...cartItems];
     let addedCount = 0;
     const warnings: string[] = [];
     const currentCartQuantities: Record<number, number> = {};
@@ -792,7 +837,15 @@ export default function MenuPage() {
       }
 
       const alreadyInCart = currentCartQuantities[liveProduct.id] || 0;
-      const remainingStock = Math.max(0, currentStock - alreadyInCart);
+      let remainingStock = Math.max(0, currentStock - alreadyInCart);
+      if (liveProduct.recipeCapacity !== undefined) {
+        try {
+          remainingStock = await quotePortions(item.productId, item.size, item.toppings ?? [], planned);
+        } catch {
+          warnings.push(`Chưa xác minh được nguyên liệu cho ${itemName}`);
+          continue;
+        }
+      }
 
       if (remainingStock <= 0) {
         warnings.push(
@@ -816,6 +869,7 @@ export default function MenuPage() {
         qtyToAdd
       );
 
+      planned.push({productId:item.productId,size:item.size,toppings:item.toppings ?? [],quantity:qtyToAdd});
       currentCartQuantities[liveProduct.id] = (currentCartQuantities[liveProduct.id] || 0) + qtyToAdd;
       addedCount += qtyToAdd;
     }
@@ -940,6 +994,7 @@ export default function MenuPage() {
       setPendingOrder({
         id: freshOrder.id,
         status: freshOrder.status,
+        expiresAt: freshOrder.expiresAt,
         totalAmount: parsedAmount,
         items: mappedItems,
         isHistorical: true,
@@ -1238,6 +1293,7 @@ export default function MenuPage() {
       <ProductModal
         isOpen={isProductModalOpen}
         product={selectedProduct}
+        getAvailability={selectedProduct?.recipeCapacity !== undefined ? getAvailability : undefined}
         loadingDetail={loadingDetail}
         detailError={detailError}
         cartCount={selectedProduct ? cartCountsByProductId[selectedProduct.id] || 0 : 0}
@@ -1294,6 +1350,7 @@ export default function MenuPage() {
           isOpen={isPaymentOpen}
           onClose={() => setIsPaymentOpen(false)}
           orderId={pendingOrder.id}
+          expiresAt={pendingOrder.expiresAt}
           totalAmount={pendingOrder.totalAmount || totalCartPrice}
           pickupMethod={pickupMethod}
           onPickupMethodChange={setPickupMethod}

@@ -9,6 +9,8 @@ import { Order } from './entities/order.entity';
 import { OrderItem } from './entities/order-item.entity';
 import { Product } from '../products/entities/product.entity';
 
+import { OrderExpiryWorker } from './order-expiry.worker';
+
 @Module({
   imports: [
     AuthModule,
@@ -19,7 +21,7 @@ import { Product } from '../products/entities/product.entity';
     ]),
   ],
   controllers: [OrdersController],
-  providers: [OrdersService],
+  providers: [OrdersService, OrderExpiryWorker],
   exports: [OrdersService],
 })
 export class OrdersModule {}
