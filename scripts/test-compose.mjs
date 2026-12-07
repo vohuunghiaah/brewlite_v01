@@ -115,6 +115,7 @@ try {
   assert.equal(openingMenu.length, 15);
   assert.ok(openingMenu.every(product => product.stock === 0), 'Unconfigured opening menu must have zero saleable portions');
   script('test-env-safety.mjs');
+  script('e2e-opening-menu.mjs');
   script('e2e-mvp-acceptance.mjs');
   script('e2e-security-exceptions.mjs');
   script('e2e-inventory.mjs');

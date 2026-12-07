@@ -280,7 +280,7 @@ export default function MenuPage() {
         : "#account";
     if (window.location.hash !== hash) window.history.pushState(null, "", hash);
     setActiveNav(view);
-    if (view === "home") {
+    if (view === "home" || view === "menu") {
       if (typeof window !== "undefined") {
         window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
       }
@@ -1347,10 +1347,11 @@ export default function MenuPage() {
           <HomeScreen
             products={products}
             loading={loading}
+            error={error}
+            onRetry={refreshProducts}
             onNavigateToMenu={(category) => {
-              if (category) {
-                setSelectedCategory(category);
-              }
+              setSearch("");
+              setSelectedCategory(category ?? "Tất cả");
               navigate("menu");
             }}
             onOpenProduct={handleOpenProductModal}
@@ -1361,7 +1362,6 @@ export default function MenuPage() {
 
         {activeNav === "menu" && (
           <MenuScreen
-            isHomeView={false}
             products={filteredProducts}
             categories={products.some(p => p.categoryName) ? ["Tất cả", ...new Set(products.map(p => String(getCategory(p))))] : undefined}
             loading={loading}
