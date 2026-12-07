@@ -47,7 +47,7 @@ export class StoreOperationsController {
   @Header('Cache-Control','private, no-store')
   async queue(@Query('after', new DefaultValuePipe(0), ParseIntPipe) after: number) {
     if (after < 0 || after > 2147483647) throw new BadRequestException('Mốc trang không hợp lệ.');
-    const rows = await this.db.query(`SELECT o.id,o.status,o."createdAt",o."pickupMethod",o."tableNumber",
+    const rows = await this.db.query(`SELECT o.id,o.status,o."createdAt" AT TIME ZONE 'UTC' AS "createdAt",o."pickupMethod",o."tableNumber",
       EXISTS (SELECT FROM store_order_actions a WHERE a.order_id=o.id AND a.action='ACCEPT') AS accepted,
       (SELECT count(*)::int FROM store_order_actions a WHERE a.order_id=o.id AND a.action='INCIDENT') AS incidents,
       (SELECT a.note FROM store_order_actions a WHERE a.order_id=o.id AND a.action='INCIDENT' ORDER BY a.id DESC LIMIT 1) AS "latestIncident",
