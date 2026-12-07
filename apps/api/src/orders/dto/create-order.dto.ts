@@ -1,4 +1,5 @@
 import {
+  IsInt, Min, Max,
   IsString,
   IsNotEmpty,
   IsOptional,
@@ -12,6 +13,9 @@ import { Type } from 'class-transformer';
 import { CreateOrderItemDto } from './create-order-item.dto';
 
 export class CreateOrderDto {
+  @IsOptional() @IsInt() @Min(0) @Max(2147483647)
+  cartRevision?: number;
+
   @IsString()
   @IsNotEmpty()
   @MaxLength(100)

@@ -27,13 +27,13 @@ interface ProductModalProps {
   onAddToCart: (customization: CustomizationOption) => void;
 }
 
-const SIZES: { id: "SMALL" | "MEDIUM" | "LARGE"; label: string; name: string; surcharge: number }[] = [
+export const SIZES: { id: "SMALL" | "MEDIUM" | "LARGE"; label: string; name: string; surcharge: number }[] = [
   { id: "SMALL", label: "S", name: "Nhỏ (S)", surcharge: 0 },
   { id: "MEDIUM", label: "M", name: "Vừa (M)", surcharge: 5000 },
   { id: "LARGE", label: "L", name: "Lớn (L)", surcharge: 10000 },
 ];
 
-const TOPPINGS: { id: string; name: string; price: number }[] = [
+export const TOPPINGS: { id: string; name: string; price: number }[] = [
   { id: "cheese", name: "Kem cheese", price: 10000 },
   { id: "pearl", name: "Trân châu trắng", price: 8000 },
   { id: "peach", name: "Thạch đào", price: 8000 },

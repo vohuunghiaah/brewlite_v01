@@ -13,6 +13,7 @@ import { Order } from './entities/order.entity';
 import { OrderItem, ProductSize } from './entities/order-item.entity';
 import { Product } from '../products/entities/product.entity';
 
+import { normalizeCartLine } from '../cart/cart.service';
 import { CreateOrderDto } from './dto/create-order.dto';
 
 import { SIZE_PRICE_MODIFIERS, TOPPING_PRICES } from '../products/customization';
@@ -82,6 +83,23 @@ export class OrdersService {
   async create(createOrderDto: CreateOrderDto, userId: number) {
     return this.dataSource.transaction(
       async (manager) => {
+        if (createOrderDto.cartRevision !== undefined) {
+          const [cart] = await manager.query('SELECT revision FROM carts WHERE user_id=$1 FOR UPDATE',[userId]);
+          if (!cart || cart.revision !== createOrderDto.cartRevision) throw new ConflictException('Giỏ hàng đã thay đổi. Hãy tải lại giỏ.');
+          const saved: {line_key:string;quantity:number;base_price:string;price:string}[] = await manager.query(
+            'SELECT c.line_key,c.quantity,c.base_price,p.price FROM cart_items c JOIN products p ON p.id=c.product_id WHERE c.user_id=$1 ORDER BY p.id FOR SHARE OF p',[userId]);
+          const remaining = new Map(saved.map(row => [row.line_key,row]));
+          for (const line of createOrderDto.items) {
+            const {key} = normalizeCartLine({productId:line.productId,size:line.size ?? ProductSize.SMALL,
+              toppings:line.toppings ?? [],note:line.note ?? '',quantity:line.quantity});
+            const row = remaining.get(key);
+            if (!row || row.quantity !== line.quantity || row.price !== row.base_price) {
+              throw new ConflictException('Nội dung hoặc giá trong giỏ đã đổi. Hãy cập nhật giỏ trước khi thanh toán.');
+            }
+            remaining.delete(key);
+          }
+          if (remaining.size) throw new ConflictException('Đơn phải khớp các dòng trong giỏ đã chọn.');
+        }
         const orderItems: OrderItem[] = [];
         const quantityByVariant = new Map<string, number>();
         let totalAmount = 0;
@@ -184,9 +202,12 @@ export class OrdersService {
             items: orderItems,
           });
 
-        return manager
-          .getRepository(Order)
-          .save(order);
+        const saved = await manager.getRepository(Order).save(order);
+        if (createOrderDto.cartRevision !== undefined) {
+          await manager.query(`INSERT INTO order_cart_lines(order_id,line_id,units_end,quantity)
+            SELECT $1,id,units_added,quantity FROM cart_items WHERE user_id=$2`,[saved.id,userId]);
+        }
+        return saved;
       },
     ).catch((error: unknown) => {
       if (error instanceof QueryFailedError && ['BL001','BL002'].includes(error.driverError.code)) {

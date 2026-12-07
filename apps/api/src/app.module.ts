@@ -9,6 +9,7 @@ import { OrdersModule } from './orders/orders.module';
 import { AuthModule } from './auth/auth.module';
 import { PaymentsModule } from './payments/payments.module';
 import { databaseOptions } from './database';
+import { CartModule } from './cart/cart.module';
 import { InventoryModule } from './inventory/inventory.module';
 import { HealthController } from './health.controller';
 
@@ -32,6 +33,7 @@ import { HealthController } from './health.controller';
       }),
     }),
 
+    CartModule,
     InventoryModule,
     ProductsModule,
     AuthModule,

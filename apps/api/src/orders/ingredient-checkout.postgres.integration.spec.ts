@@ -10,6 +10,7 @@ import { PaymentsService } from '../payments/payments.service';
 import { MockPaymentGateway } from '../payments/mock-payment-gateway.service';
 import { OrdersService } from './orders.service';
 import { RecipesService } from '../inventory/recipes.service';
+import { CartService } from '../cart/cart.service';
 import { OrderExpiryWorker } from './order-expiry.worker';
 
 describe('ingredient-backed checkout on PostgreSQL', () => {
@@ -91,6 +92,24 @@ describe('ingredient-backed checkout on PostgreSQL', () => {
     await expect(buy([line(first),line(second)])).rejects.toThrow('toàn bộ giỏ');
     expect(await balance(sugar)).toEqual([{on_hand:'50.000',reserved:'0.000'}]);
     expect(await db.query('SELECT id FROM order_items WHERE "productId" = ANY($1::int[])',[[first,second]])).toEqual([]);
+  });
+
+  it('settles only purchased units and preserves later additions across devices', async () => {
+    const one = await product(), two = await product(), milk = await ingredient(100);
+    for (const id of [one,two]) await publish(id,[{ingredientId:milk,quantity:'5'}]);
+    const carts = new CartService(db,recipes);
+    const a = {...line(one),note:'ít đá',quantity:2}, b = {...line(two),note:''};
+    const initial = await carts.get(buyer);
+    const saved = await carts.replace(buyer,{revision:initial.revision,requestId:randomUUID(),items:[a]});
+    const buyCart = (revision:number) => orders.create({cartRevision:revision,customerName:'Cart buyer',customerPhone:'000',items:[a]},buyer);
+    await expect(buyCart(saved.revision-1)).rejects.toThrow('đã thay đổi');
+    const order = await buyCart(saved.revision);
+    await carts.replace(buyer,{revision:saved.revision,requestId:randomUUID(),items:[{...a,quantity:3},b]});
+    await db.query("UPDATE orders SET status='PAID' WHERE id=$1",[order.id]);
+    await db.query("UPDATE orders SET status='PAID' WHERE id=$1",[order.id]);
+    const result = await carts.get(buyer);
+    expect(result.items.map(item=>[item.productId,item.quantity])).toEqual([[one,1],[two,1]]);
+    expect(await balance(milk)).toEqual([{on_hand:'90.000',reserved:'0.000'}]);
   });
 
   it('serializes two buyers competing for shared stock and consumes the original recipe exactly once', async () => {
