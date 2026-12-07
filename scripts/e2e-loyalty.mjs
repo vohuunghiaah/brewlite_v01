@@ -95,9 +95,11 @@ try {
   await ledger.getByText('2 điểm khả dụng').waitFor();
   await ledger.getByText('Lịch sử điểm',{exact:true}).click();
   await ledger.getByText('Tích từ đơn #'+sale.id+' · +2 điểm',{exact:false}).waitFor();
-  // Feed a settled refund into the ledger, including a repeated write of the terminal payment state.
-  await rows("UPDATE payments SET status='REFUNDED' WHERE id=$1",[payment.id]);
-  await rows("UPDATE payments SET status='REFUNDED' WHERE id=$1",[payment.id]);
+  const approval={requestId:randomUUID(),reason:'Hoàn đơn kiểm thử BrewPoints'};
+  const authorize=()=>api('POST','/store/transactions/'+payment.id+'/refund',admin,approval);
+  const confirmed=await authorize();assert.equal(confirmed.status,200);
+  assert.equal((await confirmed.json()).status,'CONFIRMED');
+  assert.equal((await (await authorize()).json()).status,'CONFIRMED');
   const refunded=await wallet(buyer);
   assert.equal(refunded.balance,'10');
   assert.deepEqual(refunded.entries.filter(e=>e.orderId===sale.id).map(e=>e.kind).sort(),['EARN','REDEEM','RETURN','REVERSE']);

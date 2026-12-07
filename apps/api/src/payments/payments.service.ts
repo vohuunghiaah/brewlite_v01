@@ -960,6 +960,7 @@ export class PaymentsService {
     const order = await this.orderRepository.findOneBy({ id: orderId, userId });
     if (!order) throw new NotFoundException('Không tìm thấy đơn hàng.');
     return this.dataSource.query(`SELECT p.id,p.amount,p.status,p.method,p."createdAt",
+      (SELECT r.status FROM store_refunds r WHERE r.payment_id=p.id ORDER BY r.id DESC LIMIT 1) AS "refundStatus",
       coalesce(jsonb_agg(jsonb_build_object('status',h.status,'occurredAt',h.occurred_at)
         ORDER BY h.id) FILTER (WHERE h.id IS NOT NULL), '[]') AS events
       FROM payments p LEFT JOIN payment_status_history h ON h.payment_id=p.id

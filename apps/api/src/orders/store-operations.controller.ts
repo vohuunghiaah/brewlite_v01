@@ -54,6 +54,7 @@ export class StoreOperationsController {
         'toppings',i.toppings,'note',i.note) ORDER BY i.id) FROM order_items i WHERE i."orderId"=o.id) AS items
       FROM orders o WHERE o.id>$1 AND o.status IN ('PAID','PREPARING','READY')
         AND EXISTS (SELECT FROM payments p WHERE p."orderId"=o.id AND p.status='SUCCESS')
+      AND NOT EXISTS (SELECT FROM store_refunds r JOIN payments p ON p.id=r.payment_id WHERE p."orderId"=o.id AND r.status='QUEUED')
       ORDER BY o.id LIMIT 51`,[after]);
     return { orders:rows.slice(0,50), next:rows.length>50 ? rows[49].id : null };
   }
@@ -85,6 +86,9 @@ export class StoreOperationsController {
       const [order] = await tx.query(`SELECT status,pickup_code FROM orders o WHERE o.id=$1 AND EXISTS
         (SELECT FROM payments p WHERE p."orderId"=o.id AND p.status='SUCCESS') FOR UPDATE OF o`,[id]);
       if (!order) throw new NotFoundException('Không tìm thấy đơn đã thanh toán.');
+      const [refund] = await tx.query(`SELECT r.id FROM store_refunds r JOIN payments p ON p.id=r.payment_id
+        WHERE p."orderId"=$1 AND r.status IN ('QUEUED','CONFIRMED') LIMIT 1`,[id]);
+      if (refund) throw new ConflictException('Đơn đang hoàn tiền hoặc đã hoàn tiền.');
       if (!['PAID','PREPARING','READY'].includes(order.status)) throw new ConflictException('Đơn đã kết thúc.');
       let action: string = dto.action;
       if (dto.action !== 'INCIDENT') {

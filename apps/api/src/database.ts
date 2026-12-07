@@ -28,6 +28,8 @@ import { StoreReports1796516200000 } from './migrations/1796516200000-store-repo
 
 import { Loyalty1796516300000 } from './migrations/1796516300000-loyalty';
 
+import { StoreRefunds1796516400000 } from './migrations/1796516400000-store-refunds';
+
 export const migrations = [
   CreateOrderCatalog1731888000000,
   AddCustomizationAndNoteToOrderItems1731974400000,
@@ -45,6 +47,7 @@ export const migrations = [
   Promotions1796516100000,
   StoreReports1796516200000,
   Loyalty1796516300000,
+  StoreRefunds1796516400000,
 ];
 
 export function databaseOptions(): DataSourceOptions {

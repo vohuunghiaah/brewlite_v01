@@ -61,6 +61,9 @@ export class Order {
   })
   totalAmount: string;
 
+  @Column({name:'refunded_amount',type:'numeric',precision:12,scale:2,default:0,update:false})
+  refundedAmount: string;
+
   @Column({name:'points_spent',type:'integer',default:0,update:false})
   pointsSpent: number;
 
