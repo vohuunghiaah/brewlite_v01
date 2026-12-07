@@ -1968,7 +1968,7 @@
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{adminToken}}"
+                "value": "Bearer {{adminAccessToken}}"
               }
             ]
           },
@@ -1999,7 +1999,7 @@
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{adminToken}}"
+                "value": "Bearer {{adminAccessToken}}"
               },
               {
                 "key": "Content-Type",
@@ -2038,7 +2038,7 @@
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{adminToken}}"
+                "value": "Bearer {{adminAccessToken}}"
               }
             ]
           },
@@ -2074,7 +2074,7 @@
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{adminToken}}"
+                "value": "Bearer {{adminAccessToken}}"
               }
             ]
           },
@@ -2180,7 +2180,7 @@
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{adminToken}}"
+                "value": "Bearer {{adminAccessToken}}"
               },
               {
                 "key": "Content-Type",
@@ -2219,7 +2219,7 @@
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{adminToken}}"
+                "value": "Bearer {{adminAccessToken}}"
               },
               {
                 "key": "Content-Type",
@@ -2263,7 +2263,7 @@
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{adminToken}}"
+                "value": "Bearer {{adminAccessToken}}"
               }
             ]
           },
@@ -2294,7 +2294,7 @@
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{adminToken}}"
+                "value": "Bearer {{adminAccessToken}}"
               },
               {
                 "key": "Content-Type",
@@ -2338,7 +2338,7 @@
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{adminToken}}"
+                "value": "Bearer {{adminAccessToken}}"
               }
             ]
           },
@@ -2369,7 +2369,7 @@
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{adminToken}}"
+                "value": "Bearer {{adminAccessToken}}"
               },
               {
                 "key": "Content-Type",
@@ -2408,7 +2408,7 @@
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{adminToken}}"
+                "value": "Bearer {{adminAccessToken}}"
               },
               {
                 "key": "Content-Type",
@@ -2447,7 +2447,7 @@
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{adminToken}}"
+                "value": "Bearer {{adminAccessToken}}"
               },
               {
                 "key": "Content-Type",
@@ -2491,7 +2491,7 @@
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{adminToken}}"
+                "value": "Bearer {{adminAccessToken}}"
               }
             ]
           },
@@ -2527,7 +2527,7 @@
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{adminToken}}"
+                "value": "Bearer {{adminAccessToken}}"
               }
             ]
           },
@@ -2558,7 +2558,7 @@
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{adminToken}}"
+                "value": "Bearer {{adminAccessToken}}"
               },
               {
                 "key": "Content-Type",
@@ -2597,7 +2597,7 @@
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{adminToken}}"
+                "value": "Bearer {{adminAccessToken}}"
               },
               {
                 "key": "Content-Type",
@@ -2636,7 +2636,7 @@
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{adminToken}}"
+                "value": "Bearer {{adminAccessToken}}"
               },
               {
                 "key": "Content-Type",
@@ -2675,7 +2675,7 @@
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{adminToken}}"
+                "value": "Bearer {{adminAccessToken}}"
               },
               {
                 "key": "Content-Type",
@@ -2714,7 +2714,7 @@
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{adminToken}}"
+                "value": "Bearer {{adminAccessToken}}"
               }
             ]
           },
@@ -2750,7 +2750,7 @@
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{adminToken}}"
+                "value": "Bearer {{adminAccessToken}}"
               }
             ]
           },
@@ -2781,7 +2781,7 @@
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{adminToken}}"
+                "value": "Bearer {{adminAccessToken}}"
               }
             ]
           },
@@ -2812,7 +2812,7 @@
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{adminToken}}"
+                "value": "Bearer {{adminAccessToken}}"
               },
               {
                 "key": "Content-Type",
@@ -2874,7 +2874,7 @@
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{adminToken}}"
+                "value": "Bearer {{adminAccessToken}}"
               }
             ]
           },
@@ -2905,7 +2905,7 @@
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{adminToken}}"
+                "value": "Bearer {{adminAccessToken}}"
               },
               {
                 "key": "Content-Type",
@@ -2944,7 +2944,7 @@
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{adminToken}}"
+                "value": "Bearer {{adminAccessToken}}"
               },
               {
                 "key": "Content-Type",
@@ -2988,7 +2988,7 @@
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{adminToken}}"
+                "value": "Bearer {{adminAccessToken}}"
               }
             ]
           },
@@ -3019,7 +3019,7 @@
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{adminToken}}"
+                "value": "Bearer {{adminAccessToken}}"
               }
             ]
           },
@@ -3050,7 +3050,7 @@
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{adminToken}}"
+                "value": "Bearer {{adminAccessToken}}"
               }
             ]
           },
@@ -3081,7 +3081,7 @@
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{adminToken}}"
+                "value": "Bearer {{adminAccessToken}}"
               },
               {
                 "key": "Content-Type",

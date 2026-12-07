@@ -122,6 +122,7 @@ try {
   script('e2e-inventory.mjs');
   script('e2e-account-cart.mjs');
   script('e2e-checkout-intent.mjs');
+  script('e2e-payment-cancel-race.mjs');
   script('e2e-payment-webhook.mjs');
   script('e2e-store-queue.mjs');
   script('e2e-customer-account.mjs');

@@ -181,6 +181,7 @@ export default function MenuPage() {
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
   const [showCheckoutForm, setShowCheckoutForm] = useState(false);
+  const placingOrder = useRef(false);
   const [submittingOrder, setSubmittingOrder] = useState(false);
   const [orderError, setOrderError] = useState("");
   const [pendingOrder, setPendingOrder] = useState<PendingOrderState | null>(null);
@@ -554,7 +555,7 @@ export default function MenuPage() {
 
   // ================= 5. TẠO ĐƠN HÀNG (UC-04: PENDING ORDER) =================
   async function handlePlaceOrder(promotion?: PromotionQuote) {
-    if (submittingOrder) return;
+    if (placingOrder.current || submittingOrder) return;
     setOrderError("");
 
     if (pendingOrder) {
@@ -611,6 +612,8 @@ export default function MenuPage() {
     };
 
     try {
+      // React state is committed after this event. Guard a second activation immediately.
+      placingOrder.current = true;
       setSubmittingOrder(true);
       const headers: Record<string, string> = {
         "Content-Type": "application/json",
@@ -678,10 +681,10 @@ export default function MenuPage() {
       showToast(`Đã tạo đơn hàng #${orderId}! Vui lòng thanh toán.`, "success");
       void refreshProducts();
     } catch (err) {
-      console.error("Lỗi đặt hàng:", err);
       setOrderError(err instanceof Error ? err.message : "Không thể thực hiện đặt hàng.");
       showToast(err instanceof Error ? err.message : "Lỗi khi tạo đơn hàng", "error");
     } finally {
+      placingOrder.current = false;
       setSubmittingOrder(false);
     }
   }

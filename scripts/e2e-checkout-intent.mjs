@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {availableParallelism, totalmem} from 'node:os';
 import {randomUUID} from 'node:crypto';
 import {Client} from 'pg';
 import {chromium} from 'playwright';
@@ -34,7 +35,36 @@ try {
   const submit=(token,id,payload=body)=>post('/orders',payload,token,id);
   assert.equal((await submit(buyer.accessToken,null)).status,400);
   const elapsed=Date.now();
-  const replies=await Promise.all(Array.from({length:100},()=>submit(buyer.accessToken,key)));
+  const timings=[];
+  let sampling=true, peakLockWaiters=0, samples=0;
+  const monitor=(async()=>{
+    while (sampling) {
+      const [sample]=(await db.query(`SELECT count(*)::int AS waiting FROM pg_stat_activity
+        WHERE datname=current_database() AND wait_event_type='Lock'`)).rows;
+      peakLockWaiters=Math.max(peakLockWaiters,sample.waiting);
+      samples++;
+      await new Promise(resolve=>setTimeout(resolve,10));
+    }
+  })();
+  const started=performance.now();
+  const replies=await Promise.all(Array.from({length:100},async()=>{
+    const t=performance.now();
+    const result=await submit(buyer.accessToken,key);
+    timings.push(performance.now()-t);
+    return result;
+  })).finally(()=>{sampling=false;});
+  const duration=performance.now()-started;
+  await monitor;
+  timings.sort((a,b)=>a-b);
+  const [summary]=(await db.query(`SELECT count(*)::int AS orders,
+    count(*) FILTER (WHERE status IN ('PENDING','PAYMENT_FAILED') AND ingredient_checkout
+      AND expires_at<=clock_timestamp())::int AS overdue FROM orders`)).rows;
+  console.log('Checkout benchmark',JSON.stringify({
+    node:process.version,platform:process.platform,logicalCpus:availableParallelism(),memoryGiB:Math.round(totalmem()/2**30),
+    concurrent:timings.length,elapsedMs:Math.round(duration),requestsPerSecond:Math.round(timings.length*1000/duration),
+    p50Ms:Math.round(timings[49]),p95Ms:Math.round(timings[94]),p99Ms:Math.round(timings[98]),
+    samples,peakLockWaiters,...summary,
+  }));
   assert.deepEqual([...new Set(replies.map(r=>r.status))],[201]);
   assert.equal(new Set(replies.map(r=>r.data.id)).size,1);
   const original=replies[0].data;
@@ -87,11 +117,12 @@ try {
   await drawer.getByRole('button',{name:/Tiếp tục đặt hàng/i}).click();
   await drawer.getByLabel(/Tên khách hàng/i).fill('Response lost');
   await drawer.getByLabel(/Số điện thoại/i).fill('0900000000');
-  let recoveredId;
+  let recoveredId, submitted=0;
   const dropped=Promise.withResolvers();
   await page.route('**/orders',async route=>{
     if (route.request().method()!=='POST') return route.continue();
     try {
+      submitted++;
       const result=await route.fetch();
       assert.equal(result.status(),201);
       recoveredId=(await result.json()).id;
@@ -102,8 +133,9 @@ try {
   let timeout;
   try {
     const deadline=new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error('Checkout request did not complete')),30000);});
-    await Promise.all([Promise.race([dropped.promise,deadline]),drawer.getByRole('button',{name:/Xác nhận đặt hàng/i}).click()]);
+    await Promise.all([Promise.race([dropped.promise,deadline]),drawer.getByRole('button',{name:/Xác nhận đặt hàng/i}).evaluate(button=>{button.click();button.click();})]);
   } finally { clearTimeout(timeout); }
+  assert.equal(submitted,1,'Repeated activation must submit one checkout request');
   await page.reload();
   await page.getByRole('button',{name:/Giỏ hàng: 1 món/i}).click();
   await drawer.getByRole('button',{name:'Tiếp tục thanh toán đơn #'+recoveredId}).waitFor();
