@@ -1,0 +1,16 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #405D50
+title Tính số ly khả dụng
+start
+:Ghép công thức cỡ và topping;
+:Trừ lượng giữ và phần trong giỏ khỏi tồn dùng được;
+if (Đủ công thức và đang bán?) then (Có)
+  :Chia lượng còn lại cho định mức từng thành phần;
+  :Lấy phần nguyên nhỏ nhất và chặn dưới tại 0;
+else (Không)
+  :Trả 0 ly;
+endif
+stop
+@enduml

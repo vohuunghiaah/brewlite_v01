@@ -1,0 +1,16 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #405D50
+title Kiểm kê và điều chỉnh kho
+start
+:Nhập lượng đếm hoặc xuất giảm kèm lý do;
+:Khóa nguyên liệu và tính chênh lệch;
+if (Số dư mới đủ bù lượng giữ?) then (Có)
+  :Ghi phiếu với chênh lệch;
+  :Cập nhật tồn và giữ giá vốn;
+else (Không)
+  :Từ chối thay đổi;
+endif
+stop
+@enduml

@@ -1,0 +1,20 @@
+@startuml
+left to right direction
+skinparam shadowing false
+skinparam usecaseBackgroundColor #FFF5E5
+skinparam ArrowColor #526456
+title Khuyến mãi và điểm thưởng
+actor "Quản trị viên" as A
+actor "Khách hàng" as C
+rectangle "BrewLite" {
+usecase "B1\nQuản lý mã giảm giá" as B1
+usecase "B2\nÁp dụng mã giảm" as B2
+usecase "B3\nXem và đổi điểm" as B3
+usecase "B4\nĐiều chỉnh chính sách và điểm" as B4
+}
+A -- B1
+C -- B2
+C -- B3
+A -- B4
+
+@enduml

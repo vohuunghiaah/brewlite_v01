@@ -1,0 +1,42 @@
+@startuml
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+hide empty members
+title Thực đơn
+class MenuOptionsController {
+  +list()
+}
+class CatalogController {
+  +categories()
+  +changes()
+  +options()
+  +createTopping(actor, dto)
+  +editOption(actor, id, dto)
+  +addCategory(actor, dto)
+  +editCategory(actor, id, dto)
+  +addProduct(actor, dto)
+  +editProduct(actor, id, dto)
+}
+class ProductsSeedService {
+  +onApplicationBootstrap()
+}
+class ProductsController {
+  +findAll()
+  +findOne(id)
+  +create(data)
+  +update(id, data)
+  +remove(id)
+}
+class ProductsService {
+  +findAll()
+  +findOne(id)
+  +create(createProductDto)
+  +update(id, updateProductDto)
+  +remove(id)
+}
+MenuOptionsController ..> DataSource
+CatalogController ..> DataSource
+ProductsSeedService ..> DataSource
+ProductsController ..> ProductsService
+ProductsService ..> Product : Repository
+@enduml

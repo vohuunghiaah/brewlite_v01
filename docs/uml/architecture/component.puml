@@ -1,0 +1,35 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #405D50
+title Thành phần ứng dụng
+[Giao diện khách] as C
+[Giao diện cửa hàng] as S
+package "API NestJS" {
+ [Xác thực và phân quyền] as H
+ [Thực đơn và giỏ] as M
+ [Kho và công thức] as I
+ [Đơn và tác vụ hết hạn] as O
+ [Thanh toán và đối soát] as P
+ [Cổng thử nghiệm] as G
+ [Báo cáo và nhật ký] as R
+}
+database "PostgreSQL" as D
+C --> H
+S --> H
+C --> M
+M --> I : Tính khả năng pha
+S --> I
+C --> O
+S --> O
+C --> P
+S --> R
+P --> G : PaymentProvider
+G --> D
+I --> D
+M --> D
+H --> D
+O --> D
+P --> D
+R --> D
+@enduml

@@ -1,0 +1,16 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #405D50
+title Nhập kho
+start
+:Nhập lượng và tổng giá mua;
+:Quy đổi về đơn vị cơ sở;
+if (Lượng và chứng từ hợp lệ?) then (Có)
+  :Khóa nguyên liệu và tính giá vốn bình quân;
+  :Tăng tồn và ghi phiếu nhập cùng giao dịch;
+else (Không)
+  :Từ chối ghi phiếu;
+endif
+stop
+@enduml

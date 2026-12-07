@@ -1,0 +1,28 @@
+@startuml
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+hide empty members
+title Tài khoản
+class AccountDirectoryController {
+  +list(q, role, after)
+  +detail(id)
+  +update(id, dto, admin)
+}
+class CustomerController {
+  +forgot(dto, ip)
+  +reset(dto)
+  +profile(user)
+  +update(user, profile)
+  +cancel(id, user)
+}
+class RecoveryService {
+  +onApplicationBootstrap()
+  +beforeApplicationShutdown()
+  +request(email, address)
+  +reset(token, password)
+}
+AccountDirectoryController ..> DataSource
+CustomerController ..> DataSource
+CustomerController ..> RecoveryService
+RecoveryService ..> DataSource
+@enduml

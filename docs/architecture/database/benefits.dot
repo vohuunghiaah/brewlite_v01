@@ -1,0 +1,19 @@
+digraph brew {
+ graph [rankdir=LR, bgcolor="white", pad=0.3, nodesep=0.25, ranksep=0.85, label="Ưu đãi và vận hành", labelloc=t, fontsize=20, fontname="Arial"];
+ node [shape=box,style="rounded,filled",color="#7b6a59",fontname="Arial",fontsize=11];
+ edge [color="#887f78",fontname="Arial",fontsize=9,arrowsize=0.65];
+ "loyalty_entries" [fillcolor="#fff4df", label="loyalty_entries\nPK (id)"];
+ "loyalty_rates" [fillcolor="#fff4df", label="loyalty_rates\nPK (id)"];
+ "loyalty_wallets" [fillcolor="#fff4df", label="loyalty_wallets\nPK (user_id)"];
+ "migrations" [fillcolor="#fff4df", label="migrations\nPK (id)"];
+ "orders" [fillcolor="#eaeaea", label="orders\nPK (id)"];
+ "promotions" [fillcolor="#fff4df", label="promotions\nPK (code)"];
+ "users" [fillcolor="#eaeaea", label="users\nPK (id)"];
+ "loyalty_entries" -> "users" [label="actor_id"];
+ "loyalty_entries" -> "orders" [label="order_id"];
+ "loyalty_entries" -> "users" [label="user_id"];
+ "loyalty_rates" -> "users" [label="actor_id"];
+ "loyalty_wallets" -> "users" [label="user_id"];
+ "promotions" -> "users" [label="created_by"];
+ "promotions" -> "users" [label="retired_by"];
+}

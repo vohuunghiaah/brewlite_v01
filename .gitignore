@@ -43,3 +43,65 @@ Thumbs.db
 .vscode/
 *.swp
 *.swo
+
+# Local agent instructions (owner request)
+AGENTS.md
+# Secrets
+.env
+.env.*
+!.env.example
+!**/.env.example
+*.pem
+*.key
+# Editors
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+# Logs, caches and temporary files
+*.log
+*.tmp
+*.temp
+.cache/
+tmp/
+temp/
+.mock-gateway-state.json
+# OS
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Dependencies
+node_modules/
+/.pnp
+.pnp.*
+
+# Tools & API clients
+.postman/
+/postman/*
+!/postman/BrewLite-ASM2-Local.postman_collection.json
+!/postman/BrewLite-Local.postman_environment.json
+
+# Build and distribution outputs
+dist/
+build/
+.next/
+out/
+*.tsbuildinfo
+
+# Test and coverage outputs
+coverage/
+test-results/
+playwright-report/
+
+# Stack tooling rules updated for Next.js, NestJS and TypeScript
+
+# Catalog synchronization deployment manifests
+scripts/manifests/*.json
+!scripts/manifests/.gitkeep
+apps/api/scripts/manifests/*.json
+!apps/api/scripts/manifests/.gitkeep
+
+
+backups/

@@ -1,0 +1,16 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #405D50
+title Khôi phục giỏ
+start
+:Đăng nhập và tải giỏ theo tài khoản;
+:Đối chiếu giá và nguyên liệu;
+if (Có dòng khách chưa nhập?) then (Có)
+  :Gửi mã nhập và phiên bản giỏ;
+  :Tải lại giỏ sau khi hợp nhất hoặc xung đột;
+else (Không)
+  :Hiển thị giỏ đã lưu cùng cảnh báo;
+endif
+stop
+@enduml

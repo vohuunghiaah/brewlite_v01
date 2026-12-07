@@ -1,0 +1,71 @@
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { Client } from 'pg';
+import { chromium } from 'playwright';
+import { assertSafeEnvironment,getEffectiveDbConfig } from './env-safety.mjs';
+
+const cfg=getEffectiveDbConfig();
+assert.match(cfg.effectiveDbName,/^brewlite_v01_.*_test$/);
+for(const host of [cfg.host,new URL(cfg.apiUrl).hostname,new URL(cfg.webUrl).hostname])assert.ok(['localhost','127.0.0.1'].includes(host));
+const db=new Client({host:cfg.host,port:Number(cfg.port),user:cfg.user,password:cfg.password,database:cfg.effectiveDbName});
+await db.connect();let browser;
+try {
+  const sql=async(query,args)=>(await db.query(query,args)).rows;
+  assertSafeEnvironment(process.env,(await sql('SELECT current_database() AS name'))[0].name);
+  const api=(method,path,auth,body)=>fetch(cfg.apiUrl+path,{method,headers:{'Content-Type':'application/json',...(auth&&{Authorization:'Bearer '+auth.accessToken})},body:JSON.stringify(body)});
+  async function create(){
+    const login={email:'supplier-'+randomUUID()+'@example.invalid',password:randomUUID()};
+    assert.equal((await api('POST','/auth/register',null,login)).status,201);return (await api('POST','/auth/login',null,login)).json();
+  }
+  const admin=await create(),staff=await create();
+  await sql("UPDATE users SET role='ADMIN' WHERE id=$1",[admin.user.id]);
+  await sql("UPDATE users SET role='STAFF' WHERE id=$1",[staff.user.id]);
+  const path='/inventory/suppliers';
+  assert.equal((await api('GET',path,staff)).status,403);assert.equal((await api('GET',path,null)).status,401);
+  const code='SUP-'+randomUUID().slice(0,8).toUpperCase(),name='Nguồn thử '+code;
+  const ing=await (await api('POST','/inventory/ingredients',admin,{name:'Sữa '+code,unit:'ml',lowStock:'0'})).json();
+  browser=await chromium.launch();
+  const page=await browser.newPage();
+  await page.addInitScript(auth=>{
+    localStorage.setItem('brewlite_access_token',auth.accessToken);
+    localStorage.setItem('brewlite_user',JSON.stringify({...auth.user,role:'ADMIN'}));
+  },admin);
+  await page.goto(cfg.webUrl+'/menu#account');
+  const panel=page.getByRole('region',{name:'Kho nguyên liệu'});
+  await panel.getByText('Quản lý nhà cung cấp',{exact:true}).click();
+  await panel.getByLabel('Mã nhà cung cấp',{exact:true}).fill(code);
+  await panel.getByLabel('Tên nhà cung cấp',{exact:true}).fill(name);
+  await panel.getByLabel('Thông tin liên hệ',{exact:true}).fill('Bộ phận giao hàng');
+  await panel.getByRole('button',{name:'Lưu nhà cung cấp'}).click();
+  await panel.getByText('Đã lưu nhà cung cấp.').waitFor();
+  const [supplier]=await sql('SELECT id FROM suppliers WHERE code=$1',[code]);
+  assert.equal((await api('POST',path,admin,{code:code.toLowerCase(),name,contact:''})).status,409);
+  await panel.getByRole('button',{name:ing.name,exact:true}).click();
+  await panel.getByLabel('Nhà cung cấp của phiếu').selectOption(String(supplier.id));
+  await panel.getByLabel('Đơn vị phiếu').selectOption('l');
+  await panel.getByLabel('Số lượng',{exact:true}).fill('1.5');
+  await panel.getByLabel('Tổng giá nhập (đ)').fill('45000');
+  await panel.getByLabel('Số chứng từ nhà cung cấp').fill('TEST-17');
+  await panel.getByLabel('Lý do',{exact:true}).fill('Giao hàng thử');
+  const recorded=page.waitForResponse(r=>new URL(r.url()).pathname==='/inventory/ingredients/'+ing.id+'/movements' && r.request().method()==='POST');
+  await panel.getByRole('button',{name:'Ghi phiếu kho'}).click();
+  const response=await recorded;assert.equal(response.status(),201);
+  const entry=await response.json();
+  assert.equal(entry.supplier_name,name);assert.equal(entry.balance,'1500.000');assert.equal(entry.unit_cost_after,'30.000000');
+  const receipt={kind:'RECEIPT',supplierId:supplier.id,invoiceReference:'TEST-17',quantity:'1.5',unit:'l',receiptCost:'45000',reason:'Giao hàng thử',requestId:entry.request_id};
+  const url='/inventory/ingredients/'+ing.id+'/movements';
+  await panel.getByLabel('Nhà cung cấp cần sửa').selectOption(String(supplier.id));
+  await panel.getByLabel('Tên nhà cung cấp',{exact:true}).fill('Tên mới '+code);
+  await panel.getByLabel('Đang giao hàng').uncheck();
+  const saved=page.waitForResponse(r=>new URL(r.url()).pathname===path+'/'+supplier.id && r.request().method()==='PUT');
+  await panel.getByRole('button',{name:'Lưu nhà cung cấp'}).click();assert.equal((await saved).status(),200);
+  assert.equal((await api('PUT',path+'/'+supplier.id,admin,{name,contact:'',active:true,revision:0})).status,409);
+  assert.equal((await (await api('POST',url,admin,receipt)).json()).id,entry.id);
+  assert.equal((await api('POST',url,admin,{...receipt,invoiceReference:'Changed'})).status,409);
+  assert.equal((await api('POST',url,admin,{...receipt,requestId:randomUUID()})).status,409);
+  assert.equal((await api('POST',url,admin,{kind:'ISSUE',unit:'ml',quantity:'1',reason:'test',requestId:randomUUID(),supplierId:supplier.id})).status,400);
+  const history=await (await api('GET',url,admin)).json();
+  assert.equal(history.length,1);assert.equal(history[0].supplier_name,name);assert.equal(history[0].invoice_reference,'TEST-17');
+  assert.deepEqual(await sql('SELECT actor_id FROM supplier_changes WHERE supplier_id=$1 ORDER BY id',[supplier.id]),[{actor_id:admin.user.id},{actor_id:admin.user.id}]);
+  console.log('Supplier PASS: browser creation, 1.5 l receipt, 30 VND/ml, retirement, historical name, retry, stale edit and role isolation.');
+} finally{await browser?.close();await db.end();}

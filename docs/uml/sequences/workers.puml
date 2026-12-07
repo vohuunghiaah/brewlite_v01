@@ -1,0 +1,30 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #405D50
+title Hai tiến trình cùng quét đơn quá hạn
+participant "Bộ hẹn giờ A" as TA
+participant "Bộ hẹn giờ B" as TB
+participant "Tiến trình A" as A
+participant "Tiến trình B" as B
+database PostgreSQL as D
+TA ->> A ++ : Đến lượt quét
+TB ->> B ++ : Đến lượt quét
+loop Khi lô trước đủ 100 dòng
+group Mỗi câu lệnh là một giao dịch
+A -> D ++ : Khóa đơn đến hạn bằng SKIP LOCKED
+B -> D : Tìm đơn đến hạn và bỏ qua dòng đang khóa
+D --> B : Lô khác hoặc rỗng
+alt A xác nhận giao dịch
+D -> D : Đổi trạng thái, giải phóng phần giữ và ghi thông báo
+D --> A : Số đơn đã xử lý
+else Lỗi trước COMMIT
+D --> A : ROLLBACK và trả khóa
+B -> D : Xét lại đơn ở lượt sau
+end
+deactivate D
+end
+end
+deactivate A
+deactivate B
+@enduml

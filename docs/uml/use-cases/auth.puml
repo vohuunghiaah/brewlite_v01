@@ -1,0 +1,21 @@
+@startuml
+left to right direction
+skinparam shadowing false
+skinparam usecaseBackgroundColor #FFF5E5
+skinparam ArrowColor #526456
+title Xác thực và khôi phục tài khoản
+actor "Khách vãng lai" as G
+actor "Dịch vụ thư" as N
+rectangle "BrewLite" {
+usecase "A1\nĐăng ký" as A1
+usecase "A2\nĐăng nhập" as A2
+usecase "A3\nYêu cầu đặt lại mật khẩu" as A3
+usecase "A4\nĐặt mật khẩu mới" as A4
+}
+G -- A1
+G -- A2
+G -- A3
+A3 -- N
+G -- A4
+A3 ..> A2 : <<extend>>\n[quên mật khẩu]
+@enduml

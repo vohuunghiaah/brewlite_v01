@@ -1,0 +1,59 @@
+{
+	# Global options
+	email {$ACME_EMAIL:ops@example.invalid}
+}
+
+# Reusable proxy routing snippet (supports multiple domains and aliases)
+(brewlite_proxy) {
+	# Security Headers
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+	}
+
+	# API Health Check alias (both /health and /api/health work)
+	handle /health {
+		reverse_proxy api:3001 {
+			header_up Host {host}
+			header_up X-Real-IP {remote_host}
+		}
+	}
+
+	# API endpoints: strip /api prefix and proxy to NestJS API
+	handle_path /api/* {
+		reverse_proxy api:3001 {
+			header_up Host {host}
+			header_up X-Real-IP {remote_host}
+		}
+	}
+
+	# Next.js Frontend UI: proxy all other requests to Next.js Web
+	handle {
+		reverse_proxy web:3000 {
+			header_up Host {host}
+			header_up X-Real-IP {remote_host}
+		}
+	}
+
+	# Gzip / Zstandard compression
+	encode gzip zstd
+
+	# Keep status, duration and size. Exclude paths, searches, request metadata and cookies.
+	log {
+		output stdout
+		format filter {
+			wrap json
+			fields {
+				request delete
+				resp_headers delete
+			}
+		}
+	}
+}
+
+# Evaluates CADDY_HOSTS (set by docker-compose to ${CADDY_HOSTS:-${DOMAIN:-localhost}})
+{$CADDY_HOSTS:localhost} {
+	import brewlite_proxy
+}

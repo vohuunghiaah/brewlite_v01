@@ -1,0 +1,27 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #405D50
+title Môi trường kiểm thử Compose độc lập
+node "Máy chạy CI Linux" {
+ node "Chromium" as B
+ artifact "Kịch bản kiểm thử" as T
+ node "Mạng Compose v01" {
+   node "web" as W {
+     artifact "Next.js"
+   }
+   node "api" as A {
+     artifact "NestJS"
+   }
+   database "db\nPostgreSQL 16" as D
+   node "mail\nMailpit" as M
+ }
+}
+T --> B : Playwright
+B --> W : HTTP
+B --> A : HTTP
+A --> D : TCP 5432
+A --> M : SMTP
+T --> D : Kiểm tra và phục hồi
+T --> M : Đọc thư thử
+@enduml

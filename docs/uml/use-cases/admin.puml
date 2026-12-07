@@ -1,0 +1,21 @@
+@startuml
+left to right direction
+skinparam shadowing false
+skinparam usecaseBackgroundColor #FFF5E5
+skinparam ArrowColor #526456
+title Quản trị cửa hàng
+actor "Quản trị viên" as A
+rectangle "BrewLite" {
+usecase "M1\nQuản lý danh mục và món" as M1
+usecase "M2\nQuản lý cỡ và topping" as M2
+usecase "M3\nQuản lý tài khoản" as M3
+usecase "M4\nHủy đơn tại cửa hàng" as M4
+usecase "M5\nTra cứu nhật ký" as M5
+}
+A -- M1
+A -- M2
+A -- M3
+A -- M4
+A -- M5
+
+@enduml

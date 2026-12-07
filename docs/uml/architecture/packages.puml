@@ -1,0 +1,31 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #405D50
+title Các mô-đun NestJS
+package AppModule {}
+package AuthModule {}
+package CartModule {}
+package CustomerModule {}
+package InventoryModule {}
+package OrdersModule {}
+package PaymentsModule {}
+package ProductsModule {}
+AppModule ..> AuthModule
+AppModule ..> CartModule
+AppModule ..> CustomerModule
+AppModule ..> InventoryModule
+AppModule ..> OrdersModule
+AppModule ..> PaymentsModule
+AppModule ..> ProductsModule
+CartModule ..> InventoryModule
+CartModule ..> AuthModule
+CustomerModule ..> AuthModule
+InventoryModule ..> AuthModule
+ProductsModule ..> AuthModule
+OrdersModule ..> AuthModule
+note bottom of PaymentsModule
+Ánh xạ PaymentProvider tới MockPaymentGateway.
+Chỉ vẽ các mô-đun nội bộ được nhập trực tiếp.
+end note
+@enduml

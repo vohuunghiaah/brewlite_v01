@@ -1,0 +1,16 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #405D50
+title Thanh toán lại
+start
+:Đọc trạng thái lần thử trước;
+:Kiểm tra hạn theo giờ máy chủ;
+if (Đã từ chối và đơn còn hạn?) then (Có)
+  :Tạo khóa thanh toán mới;
+  :Thử thu trên cùng đơn và giữ nguyên hạn;
+else (Không)
+  :Tra kết quả cũ hoặc báo hết hạn;
+endif
+stop
+@enduml

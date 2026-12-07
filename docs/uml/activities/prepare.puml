@@ -1,0 +1,16 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #405D50
+title Pha chế
+start
+:Chọn đơn đã trả tại quầy;
+:Gửi thao tác bắt đầu và kiểm tra trạng thái;
+if (Chuyển được sang PREPARING?) then (Có)
+  :Pha theo từng dòng và ghi chú;
+  :Xác nhận READY khi hoàn tất;
+else (Không)
+  :Tải lại hàng đợi để tránh xử lý trùng;
+endif
+stop
+@enduml

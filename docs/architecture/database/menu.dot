@@ -1,0 +1,22 @@
+digraph brew {
+ graph [rankdir=LR, bgcolor="white", pad=0.3, nodesep=0.25, ranksep=0.85, label="Thực đơn", labelloc=t, fontsize=20, fontname="Arial"];
+ node [shape=box,style="rounded,filled",color="#7b6a59",fontname="Arial",fontsize=11];
+ edge [color="#887f78",fontname="Arial",fontsize=9,arrowsize=0.65];
+ "catalog_changes" [fillcolor="#fff4df", label="catalog_changes\nPK (id)"];
+ "catalog_seed_map" [fillcolor="#fff4df", label="catalog_seed_map\nPK (source_name)"];
+ "ingredients" [fillcolor="#eaeaea", label="ingredients\nPK (id)"];
+ "menu_options" [fillcolor="#fff4df", label="menu_options\nPK (id)"];
+ "product_categories" [fillcolor="#fff4df", label="product_categories\nPK (id)"];
+ "products" [fillcolor="#fff4df", label="products\nPK (id)"];
+ "recipe_items" [fillcolor="#fff4df", label="recipe_items\nPK (recipe_id, ingredient_id)"];
+ "recipe_versions" [fillcolor="#fff4df", label="recipe_versions\nPK (id)"];
+ "users" [fillcolor="#eaeaea", label="users\nPK (id)"];
+ "catalog_changes" -> "users" [label="actor_id"];
+ "catalog_seed_map" -> "product_categories" [label="category_id"];
+ "catalog_seed_map" -> "products" [label="product_id"];
+ "products" -> "product_categories" [label="category_id"];
+ "recipe_items" -> "ingredients" [label="ingredient_id"];
+ "recipe_items" -> "recipe_versions" [label="recipe_id"];
+ "recipe_versions" -> "users" [label="author_id"];
+ "recipe_versions" -> "products" [label="product_id"];
+}

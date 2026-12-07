@@ -1,0 +1,180 @@
+name: Quality gates
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  security:
+    name: Security & Secret Scanning (Gitleaks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Install verified Gitleaks 8.24.3
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/gitleaks.tar.gz"
+          curl --fail --silent --show-error --location --retry 3 --output "$archive" https://github.com/gitleaks/gitleaks/releases/download/v8.24.3/gitleaks_8.24.3_linux_x64.tar.gz
+          echo "9991e0b2903da4c8f6122b5c3186448b927a5da4deef1fe45271c3793f4ee29c  $archive" | sha256sum --check
+          tar -xzf "$archive" -C "$RUNNER_TEMP" gitleaks
+
+      - name: Verify detection with a synthetic fixture
+        run: |
+          set -euo pipefail
+          fixture=$(mktemp -d)
+          printf 'token = "ghp_%s"\n' "$(printf brewlite-synthetic-scanner-control | sha256sum | cut -c1-36)" > "$fixture/sample.txt"
+          rc=0
+          "$RUNNER_TEMP/gitleaks" dir "$fixture" --config=.gitleaks.toml --redact=100 --exit-code=17 --report-path="$RUNNER_TEMP/control.json" || rc=$?
+          test "$rc" = 17
+          jq -e 'any(.[]; .RuleID == "github-pat")' "$RUNNER_TEMP/control.json" >/dev/null
+
+      - name: Scan pull request commits
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          "$RUNNER_TEMP/gitleaks" git . --config=.gitleaks.toml --redact=100 --log-opts="$BASE_SHA..$HEAD_SHA --full-history --diff-merges=first-parent"
+
+      - name: Scan fetched branches, tags and merge changes
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse --is-shallow-repository)" = false
+          git rev-list --all --count
+          "$RUNNER_TEMP/gitleaks" git . --config=.gitleaks.toml --redact=100 --log-opts="--all --full-history --diff-merges=first-parent"
+
+  quality:
+    name: ${{ matrix.app }} lint, test, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: brewlite_v01
+          POSTGRES_PASSWORD: v01-test-${{ github.run_id }}-${{ github.run_attempt }}
+          POSTGRES_DB: brewlite_v01_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [api, web]
+    defaults:
+      run:
+        working-directory: apps/${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: apps/${{ matrix.app }}/package-lock.json
+      - name: Install
+        run: npm ci
+      - name: Audit runtime dependencies
+        run: npm audit --omit=dev --audit-level=high
+      - name: Type check
+        run: npx --no-install tsc --noEmit
+      - name: Check documented API classes
+        if: matrix.app == 'api'
+        run: |
+          node scripts/class-diagrams.cjs --check
+          node scripts/openapi.cjs --check
+      - name: Lint
+        run: npm run lint
+      - name: Unit & Integration Tests
+        run: npm test -- --runInBand
+        env:
+          RUN_PG_TESTS: 'true'
+          POSTGRES_HOST: localhost
+          POSTGRES_PORT: '5432'
+          POSTGRES_USER: brewlite_v01
+          POSTGRES_PASSWORD: v01-test-${{ github.run_id }}-${{ github.run_attempt }}
+          POSTGRES_DB: brewlite_v01_test
+      - name: Application bootstrap and graceful shutdown
+        if: matrix.app == 'api'
+        run: npm run test:e2e -- --runInBand
+        env:
+          NODE_ENV: test
+          DATABASE_HOST: localhost
+          DATABASE_PORT: '5432'
+          DATABASE_USER: brewlite_v01
+          DATABASE_PASSWORD: v01-test-${{ github.run_id }}-${{ github.run_attempt }}
+          DATABASE_NAME: brewlite_v01_test
+          JWT_SECRET: v01-isolated-bootstrap-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Mandatory Catalog Sync & Rollback Integration Tests
+        if: matrix.app == 'api'
+        working-directory: .
+        run: node scripts/test-sync-catalog.mjs
+        env:
+          POSTGRES_HOST: localhost
+          POSTGRES_PORT: '5432'
+          POSTGRES_USER: brewlite_v01
+          POSTGRES_PASSWORD: v01-test-${{ github.run_id }}-${{ github.run_attempt }}
+          POSTGRES_DB: brewlite_v01_test
+          DATABASE_HOST: localhost
+          DATABASE_PORT: '5432'
+          DATABASE_USER: brewlite_v01
+          DATABASE_PASSWORD: v01-test-${{ github.run_id }}-${{ github.run_attempt }}
+          DATABASE_NAME: brewlite_v01_test
+          REQUIRE_DB: 'true'
+          CI: 'true'
+      - name: Build
+        run: npm run build
+
+  staging:
+    name: Isolated staging and HTTPS recovery
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Build and rehearse local release
+        run: bash scripts/rehearse-staging.sh
+
+  acceptance:
+    name: Compose, Chromium and PostgreSQL
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: scripts/package-lock.json
+      - name: Validate proxy and log redaction configuration
+        run: docker run --rm --network none -v "$PWD/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2-alpine caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+      - run: node scripts/verify-uml.mjs
+      - run: node scripts/verify-postman.mjs
+      - run: node scripts/verify-product-docs.mjs
+      - run: npm ci --prefix scripts
+      - run: npm audit --prefix scripts --omit=dev --audit-level=high
+      - run: node scripts/node_modules/playwright/cli.js install --with-deps chromium --only-shell
+      - name: Rebuild database and run acceptance
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p test-results
+          node scripts/test-compose.mjs 2>&1 | tee test-results/acceptance.log
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: v01-baseline-acceptance
+          path: test-results/
+          retention-days: 14

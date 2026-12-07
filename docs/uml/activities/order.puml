@@ -1,0 +1,16 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #405D50
+title Tạo đơn mới
+start
+:Gửi khóa và nội dung đã xác nhận;
+:Khóa tài khoản và xét giới hạn đơn chờ;
+if (Giá và nguyên liệu còn hợp lệ?) then (Có)
+  :Giữ theo định mức và lưu kết quả cùng đơn;
+  :Xác nhận giao dịch và trả hạn thanh toán;
+else (Không)
+  :Hủy giao dịch và yêu cầu kiểm tra lại giỏ;
+endif
+stop
+@enduml

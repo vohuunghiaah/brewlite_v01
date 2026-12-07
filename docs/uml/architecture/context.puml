@@ -1,0 +1,23 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #405D50
+title Bối cảnh hệ thống
+left to right direction
+actor "Khách vãng lai" as G
+actor "Khách hàng" as C
+actor "Nhân viên" as S
+actor "Quản trị viên" as A
+rectangle "BrewLite v01" as B
+cloud "Dịch vụ thư" as M
+G --> B : Tìm món, đăng ký
+C --> B : Mua và theo dõi đơn
+S --> B : Pha và bàn giao
+A --> B : Cấu hình, kiểm kê, báo cáo
+B --> M : Thư đặt lại mật khẩu
+M --> G : Liên kết dùng một lần
+note bottom of B
+Cổng thử nghiệm và lịch quét nằm trong API.
+Chưa kết nối cổng thu tiền thật.
+end note
+@enduml

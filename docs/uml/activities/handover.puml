@@ -1,0 +1,16 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #405D50
+title Giao đồ uống
+start
+:Chọn đơn sẵn sàng;
+:Nhập và đối chiếu mã nhận;
+if (Đơn READY và mã khớp?) then (Có)
+  :Xác nhận bàn giao và ghi lịch sử;
+  :Kết thúc đơn ở COMPLETED;
+else (Không)
+  :Không bàn giao và kiểm tra lại mã;
+endif
+stop
+@enduml
