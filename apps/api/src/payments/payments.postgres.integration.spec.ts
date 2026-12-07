@@ -1198,7 +1198,7 @@ describe('PaymentsService - Real PostgreSQL Concurrency, Durability & Recovery T
         const testQr = migrationDataSource.createQueryRunner();
         await testQr.connect();
         try {
-          await expect(migrationInstance.down(testQr)).rejects.toThrow(
+          await expect(migrationInstance.down()).rejects.toThrow(
             /Rollback is prohibited by project policy/,
           );
         } finally {

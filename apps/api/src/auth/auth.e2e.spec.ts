@@ -35,6 +35,7 @@ describe('Auth endpoints', () => {
       const account = {
         ...details,
         role: 'CUSTOMER' as const,
+        sessionVersion: 0,
         id: accounts.size + 1,
         createdAt: new Date(),
       };

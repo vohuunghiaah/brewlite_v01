@@ -19,6 +19,7 @@ describe('ProductsController Security & Authorization Guard', () => {
     imageUrl: null,
     isAvailable: true,
     stock: 50,
+    categoryId: null, categoryName: null, recipeCapacity: 50,
     version: 1,
     createdAt: new Date(),
     updatedAt: new Date(),
