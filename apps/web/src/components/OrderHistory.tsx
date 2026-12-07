@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Clock, RotateCcw, Package, Bell } from "lucide-react";
+import OrderStatusLink from "./OrderStatusLink";
 import PaymentHistory from "./PaymentHistory";
 import { formatVND } from "./Header";
 
@@ -52,6 +53,7 @@ export interface OrderHistoryItem {
 }
 
 interface OrderHistoryProps {
+  canManageOrders?: boolean;
   paymentHistory?: { apiUrl: string; token: string };
   orders: OrderHistoryItem[];
   loading: boolean;
@@ -68,6 +70,7 @@ interface OrderHistoryProps {
 }
 
 export default function OrderHistory({
+  canManageOrders = false,
   paymentHistory,
   orders,
   loading,
@@ -439,6 +442,7 @@ export default function OrderHistory({
                     </div>
                   )}
 
+                  {canManageOrders && <OrderStatusLink id={order.id} status={order.status} />}
                   {confirmCancel===order.id && onCancel && <section aria-label="Xác nhận hủy đơn" className="rounded-lg border p-3">
                     <p>Hủy đơn #{order.id} và giải phóng nguyên liệu đã giữ?</p>
                     <button type="button" className="min-h-11 px-3 font-semibold underline" disabled={cancelling} onClick={async()=>{
