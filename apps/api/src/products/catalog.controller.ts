@@ -6,6 +6,21 @@ import type { AuthenticatedUser } from '../auth/auth.service';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 
+class OptionInput {
+  @IsString() @Matches(/^[\p{L}\p{N}][\p{L}\p{M}\p{N} ()-]*$/u) @MaxLength(80) label: string;
+  @IsInt() @Min(0) @Max(999999) price: number;
+  @IsBoolean() active: boolean;
+}
+class OptionEdit extends OptionInput {
+  @IsInt() @Min(1) expectedVersion: number;
+}
+@Controller('menu-options')
+export class MenuOptionsController {
+  constructor(private readonly db: DataSource) {}
+  @Get() @Header('Cache-Control','no-store')
+  list() { return this.db.query('SELECT kind,code,label,price FROM menu_options WHERE active ORDER BY id'); }
+}
+
 class CategoryInput {
   @IsString() @Matches(/\S/) @MaxLength(100) name: string;
 }
@@ -60,6 +75,35 @@ export class CatalogController {
     const name = input.name.trim().normalize('NFC');
     if (name.toLocaleLowerCase('vi') === 'tất cả') throw new ConflictException('Tên này dùng cho bộ lọc toàn thực đơn.');
     return name;
+  }
+
+  @Get('options')
+  @Header('Cache-Control','private, no-store')
+  options() { return this.db.query('SELECT * FROM menu_options ORDER BY id'); }
+
+  @Post('toppings')
+  createTopping(@CurrentUser() actor: AuthenticatedUser, @Body() dto: OptionInput) {
+    return this.write(actor, async tx => {
+      const label = dto.label.trim().normalize('NFC');
+      const [option] = await tx.query("INSERT INTO menu_options(kind,code,label,price,active) VALUES('TOPPING',$1,$1,$2,$3) RETURNING *",
+        [label,dto.price,dto.active]);
+      return option;
+    });
+  }
+
+  @Put('options/:id')
+  editOption(@CurrentUser() actor: AuthenticatedUser, @Param('id',ParseIntPipe) id:number, @Body() dto: OptionEdit) {
+    return this.write(actor, async tx => {
+      await tx.query('SELECT pg_advisory_xact_lock(17965169,1)');
+      const [current] = await tx.query('SELECT * FROM menu_options WHERE id=$1 FOR UPDATE',[id]);
+      if (!current) throw new NotFoundException();
+      if (current.revision!==dto.expectedVersion) throw new ConflictException('Tùy chọn đã thay đổi. Hãy tải lại.');
+      const label = dto.label.trim().normalize('NFC');
+      if (current.kind==='TOPPING' && label!==current.code) throw new ConflictException('Tên topping gắn với công thức. Hãy tạo topping mới khi cần đổi tên.');
+      const [edited] = await tx.query(`WITH edited AS (UPDATE menu_options SET label=$2,price=$3,active=$4,revision=revision+1 WHERE id=$1 RETURNING *) SELECT * FROM edited`,
+        [id,label,dto.price,dto.active]);
+      return edited;
+    });
   }
 
   @Post('categories')

@@ -6,6 +6,11 @@ import { AvailabilityDto, CartRecipeLineDto, PublishRecipeDto, RecipePreviewDto 
 export class RecipesService {
   constructor(private readonly db: DataSource) {}
 
+  async toppings(): Promise<string[]> {
+    const rows: {code:string}[] = await this.db.query("SELECT code FROM menu_options WHERE kind='TOPPING' ORDER BY id");
+    return rows.map(row=>row.code);
+  }
+
   list() {
     return this.db.query(`SELECT r.*, p.name AS product_name,
       jsonb_agg(jsonb_build_object('ingredientId',i.id,'name',i.name,'unit',i.unit,'quantity',l.quantity::text)
@@ -25,6 +30,9 @@ export class RecipesService {
     }
 
     return this.db.transaction(async tx => {
+      if (topping && !(await tx.query("SELECT id FROM menu_options WHERE kind='TOPPING' AND code=$1",[dto.topping])).length) {
+        throw new BadRequestException('Topping không tồn tại.');
+      }
       const key = variant ? `product:${dto.productId}:${dto.size}` : `topping:${dto.topping}`;
       await tx.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 42))', [key]);
       const target = [dto.productId ?? null, dto.size ?? null, dto.topping ?? null];
@@ -82,7 +90,7 @@ export class RecipesService {
     ), coverage AS (
       SELECT NOT EXISTS(SELECT FROM selected WHERE id IS NULL) AS complete,
              NOT EXISTS(SELECT FROM cart c LEFT JOIN products p ON p.id=c."productId"
-                         WHERE p.id IS NULL OR NOT p."isAvailable") AS sellable
+                         WHERE p.id IS NULL OR NOT p."isAvailable" OR menu_surcharge(c.size,c.toppings) IS NULL) AS sellable
     ) SELECT complete, CASE WHEN complete AND sellable THEN coalesce(
         (SELECT min(CASE WHEN NOT active OR available<in_cart THEN 0
           WHEN required>0 THEN floor((available-in_cart)/required) END) FROM needs),0) ELSE 0 END::text AS capacity,

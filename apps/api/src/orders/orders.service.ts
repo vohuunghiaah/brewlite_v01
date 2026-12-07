@@ -20,7 +20,6 @@ import { pricePromotion } from '../cart/promotion-pricing';
 import { normalizeCartLine } from '../cart/cart.service';
 import { CreateOrderDto } from './dto/create-order.dto';
 
-import { SIZE_PRICE_MODIFIERS, TOPPING_PRICES } from '../products/customization';
 
 @Injectable()
 export class OrdersService {
@@ -112,17 +111,21 @@ export class OrdersService {
   }
 
   private async createWithinTransaction(manager:EntityManager,createOrderDto:CreateOrderDto,userId:number) {
+    await manager.query('SELECT pg_advisory_xact_lock_shared(17965169,1)');
+    const prices: {code:string;kind:string;price:number}[] = await manager.query('SELECT kind,code,price FROM menu_options WHERE active');
+    const sizePrices = new Map(prices.filter(o=>o.kind==='SIZE').map(o=>[o.code,o.price]));
+    const toppingPrices = new Map(prices.filter(o=>o.kind==='TOPPING').map(o=>[o.code,o.price]));
     if (createOrderDto.cartRevision !== undefined) {
       const [cart] = await manager.query('SELECT revision FROM carts WHERE user_id=$1 FOR UPDATE',[userId]);
       if (!cart || cart.revision !== createOrderDto.cartRevision) throw new ConflictException('Giỏ hàng đã thay đổi. Hãy tải lại giỏ.');
-      const saved: {line_key:string;quantity:number;base_price:string;price:string}[] = await manager.query(
-        'SELECT c.line_key,c.quantity,c.base_price,p.price FROM cart_items c JOIN products p ON p.id=c.product_id WHERE c.user_id=$1 ORDER BY p.id FOR SHARE OF p',[userId]);
+      const saved: {line_key:string;quantity:number;base_price:string;price:string;surcharge:number|null;saved_surcharge:number|null}[] = await manager.query(
+        'SELECT c.line_key,c.quantity,c.base_price,p.price,c.option_price AS saved_surcharge,menu_surcharge(c.size,c.toppings) AS surcharge FROM cart_items c JOIN products p ON p.id=c.product_id WHERE c.user_id=$1 ORDER BY p.id FOR SHARE OF p',[userId]);
       const remaining = new Map(saved.map(row => [row.line_key,row]));
       for (const line of createOrderDto.items) {
         const {key} = normalizeCartLine({productId:line.productId,size:line.size ?? ProductSize.SMALL,
           toppings:line.toppings ?? [],note:line.note ?? '',quantity:line.quantity});
         const row = remaining.get(key);
-        if (!row || row.quantity !== line.quantity || row.price !== row.base_price) {
+        if (!row || row.quantity !== line.quantity || row.price !== row.base_price || row.surcharge===null || row.surcharge!==row.saved_surcharge) {
           throw new ConflictException('Nội dung hoặc giá trong giỏ đã đổi. Hãy cập nhật giỏ trước khi thanh toán.');
         }
         remaining.delete(key);
@@ -168,7 +171,8 @@ export class OrdersService {
           `Kích cỡ '${size}' không hợp lệ. Cho phép: SMALL, MEDIUM, LARGE`,
         );
       }
-      const sizeModifier = SIZE_PRICE_MODIFIERS[size] ?? 0;
+      const sizeModifier = sizePrices.get(size);
+      if (sizeModifier===undefined) throw new BadRequestException('Size đã ngừng bán.');
 
       // Xác thực và tính phụ thu topping
       const toppings = Array.isArray(item.toppings) ? item.toppings : [];
@@ -181,12 +185,13 @@ export class OrdersService {
 
       let toppingsTotal = 0;
       for (const top of toppings) {
-        if (!Object.prototype.hasOwnProperty.call(TOPPING_PRICES, top)) {
+        const price = toppingPrices.get(top);
+        if (price === undefined) {
           throw new BadRequestException(
             `Topping '${top}' không hợp lệ hoặc không có trong thực đơn`,
           );
         }
-        toppingsTotal += TOPPING_PRICES[top];
+        toppingsTotal += price;
       }
 
       const basePrice = Number(product.price);

@@ -4,7 +4,6 @@ import { AdminGuard } from '../auth/admin.guard';
 import { CurrentUser } from '../auth/current-user.decorator';
 import type { AuthenticatedUser } from '../auth/auth.service';
 import { AvailabilityDto, PublishRecipeDto, RecipePreviewDto } from './recipes.dto';
-import { TOPPING_PRICES } from '../products/customization';
 import { RecipesService } from './recipes.service';
 
 @Controller('products')
@@ -25,7 +24,7 @@ export class RecipesController {
   list() { return this.recipes.list(); }
 
   @Get('toppings')
-  toppings() { return Object.keys(TOPPING_PRICES); }
+  toppings() { return this.recipes.toppings(); }
 
   @Post()
   publish(@Body() dto: PublishRecipeDto, @CurrentUser() actor: AuthenticatedUser) {

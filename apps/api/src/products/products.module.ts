@@ -4,7 +4,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 
 import { AuthModule } from '../auth/auth.module';
 import { AdminGuard } from '../auth/admin.guard';
-import { CatalogController } from './catalog.controller';
+import { CatalogController, MenuOptionsController } from './catalog.controller';
 import { ProductsController } from './products.controller';
 import { ProductsService } from './products.service';
 import { ProductsSeedService } from './products-seed.service';
@@ -20,6 +20,7 @@ import { Product } from './entities/product.entity';
   controllers: [
     ProductsController,
     CatalogController,
+    MenuOptionsController,
   ],
 
   providers: [

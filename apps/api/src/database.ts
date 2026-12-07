@@ -38,6 +38,8 @@ import { ProductCatalog1796516700000 } from './migrations/1796516700000-product-
 
 import { AccountDirectory1796516800000 } from './migrations/1796516800000-account-directory';
 
+import { MenuOptions1796516900000 } from './migrations/1796516900000-menu-options';
+
 export const migrations = [
   CreateOrderCatalog1731888000000,
   AddCustomizationAndNoteToOrderItems1731974400000,
@@ -60,6 +62,7 @@ export const migrations = [
   PerishableLots1796516600000,
   ProductCatalog1796516700000,
   AccountDirectory1796516800000,
+  MenuOptions1796516900000,
 ];
 
 export function databaseOptions(): DataSourceOptions {

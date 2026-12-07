@@ -46,6 +46,10 @@ describe('Orders Endpoints (e2e / integration)', () => {
     transaction: jest.fn(async (cb: any) => {
       const manager = {
         query: async (sql:string,params:unknown[])=>{
+          if (sql.includes('FROM menu_options')) return [
+            {kind:'SIZE',code:'SMALL',price:0},{kind:'SIZE',code:'MEDIUM',price:5000},{kind:'SIZE',code:'LARGE',price:10000},
+            {kind:'TOPPING',code:'Kem cheese',price:10000},{kind:'TOPPING',code:'Trân châu trắng',price:8000},{kind:'TOPPING',code:'Thạch đào',price:8000},
+          ];
           if (sql.includes('AS recent')) return [{recent:0}];
           if (sql.includes('AS open')) return [{open:0}];
           if (sql.includes('INSERT INTO checkout_sessions')) return [{id:1,response:JSON.parse(String(params[4]))}];

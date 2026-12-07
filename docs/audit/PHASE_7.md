@@ -151,3 +151,19 @@ Xem [quyết định thiết kế và sơ đồ dữ liệu danh mục](../archi
 | Còn lại | Đối chiếu CI của nhánh, quản trị size/topping, tra cứu audit nhiều nghiệp vụ và quản trị lịch sử các đơn. |
 
 Xem [quy tắc danh bạ và xử lý hồ sơ cập nhật đồng thời](../architecture/adr/015-account-directory.md).
+
+[PR 43 · Danh bạ](https://github.com/vohuunghiaah/brewlite_v01/pull/43) tại `5b6e04734954eda0327d76323887bbf41950e2c3` đạt bốn [job CI](https://github.com/vohuunghiaah/brewlite_v01/actions/runs/47678964325).
+
+## Size, topping và phụ thu
+
+| Hạng mục | Kết quả |
+|---|---|
+| Trước thay đổi | Size và topping dùng giá cố định trong mã. Giỏ chỉ ghi giá gốc đã xác nhận. |
+| Triển khai | MenuOptions1796516900000 giữ cấu hình mặc định hiện có, bổ sung trạng thái, phiên bản và giá phụ thu đã chốt trong giỏ. GET /menu-options cung cấp thực đơn tùy chọn. Quản trị dùng GET /catalog/options, POST /catalog/toppings và PUT /catalog/options/:id. |
+| Luồng bán | Size và topping dùng chung giữa màn hình chọn món, sửa giỏ, công thức và tạo đơn. Ngừng bán size loại khả năng pha của size đó khỏi số ly. Đơn đã đặt giữ đơn giá đã chốt. |
+| Kiểm chứng | Tạo topping bằng Chromium. Lúc thiếu công thức khả năng pha bằng 0, sau bổ sung công thức đạt 10 ly thử nghiệm. Món 30.000 đ cộng size M 6.500 đ và topping 7.500 đ hiển thị 44.000 đ. Tăng topping lên 8.500 đ, checkout cũ nhận 409. Khách xác nhận lại rồi thu 45.000 đ qua sandbox. Tắt size M đưa món chỉ có công thức M về 0 ly và giữ nguyên lịch sử đơn. |
+| Hồi quy | 151/151 API, 80/80 web component, 14/14 web unit, build và lint hai ứng dụng đạt. Tám cảnh báo lint API kế thừa. Kiểm thử trình duyệt giỏ tài khoản và danh mục sản phẩm đạt. 57 refs ASM2 khớp baseline. |
+| Tệp | Module products, inventory, cart và orders, UI ProductModal/CartDrawer/menu/store, migration, Postman và scripts/e2e-menu-options.mjs. |
+| Còn lại | Tra cứu nhật ký xuyên nghiệp vụ và quản trị lịch sử đơn. Số liệu thật của cửa hàng chờ quản trị cung cấp. |
+
+Xem [quy tắc tính phụ thu](../architecture/adr/016-menu-options.md).

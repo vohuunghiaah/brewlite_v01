@@ -10,7 +10,6 @@ import {
   generatePaymentIdempotencyKey,
   createMenuModalController,
   getCategory,
-  calculateItemPrice,
   buildCartItemKey,
   combineItemNote,
 } from "./menu-controller.mjs";
@@ -23,6 +22,7 @@ import { API_URL } from "../api-url";
 import Header, { NavView } from "../../components/Header";
 import HomeScreen from "../../components/HomeScreen";
 import MenuScreen, { Product } from "../../components/MenuScreen";
+import { configuredPrice, useMenuOptions } from "../../components/menu-options";
 import ProductModal, { CustomizationOption } from "../../components/ProductModal";
 import CartDrawer, { type PromotionQuote } from "../../components/CartDrawer";
 import AuthModal from "../../components/AuthModal";
@@ -134,6 +134,7 @@ export default function MenuPage() {
   // ================= 1. TOÀN BỘ STATE HOOKS ĐƯỢC KHỞI TẠO TẬP TRUNG TẠI ĐẦU COMPONENT =================
   // Products state
   const [products, setProducts] = useState<Product[]>([]);
+  const {options,failed:optionsFailed} = useMenuOptions(products.some(p=>p.categoryId!==undefined),products);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
@@ -350,7 +351,8 @@ export default function MenuPage() {
       setPendingOrder(null);
       const sortedToppings = [...toppings].sort();
       const key = buildCartItemKey(product.id, size, sortedToppings, note);
-      const unitPrice = calculateItemPrice(Number(product.price), size, sortedToppings);
+      const unitPrice = configuredPrice(Number(product.price),size,sortedToppings,options);
+      if (unitPrice===null || toppings.length>5) {showToast("Vui lòng chọn size đang bán và tối đa 5 topping.","warning");return false;}
 
       setCartItems((prev) => {
         const existingIndex = prev.findIndex((item) => item.key === key);
@@ -360,6 +362,7 @@ export default function MenuPage() {
           updated[existingIndex] = {
             ...updated[existingIndex],
             quantity: newQty,
+            unitPrice,
             subtotal: unitPrice * newQty,
           };
           return updated;
@@ -384,7 +387,7 @@ export default function MenuPage() {
       setOrderError("");
       return true;
     },
-    [cartItems, canEdit, setCartItems, showToast]
+    [cartItems, canEdit, setCartItems, showToast, options]
   );
 
   const handleOpenProductModal = useCallback(
@@ -420,10 +423,12 @@ export default function MenuPage() {
 
   const handleQuickAdd = useCallback(
     async (product: Product) => {
+      const first = options.sizes[0];
+      if (!first) {showToast("Chưa có size đang bán.","warning");return;}
       if (product.recipeCapacity !== undefined) {
         try {
-          if (await getAvailability(product.id, "SMALL", []) < 1) {
-            showToast("Không còn đủ nguyên liệu cho size S trong giỏ này.", "warning");
+          if (await getAvailability(product.id, first.id, []) < 1) {
+            showToast("Không còn đủ nguyên liệu cho size "+first.label+" trong giỏ này.", "warning");
             return;
           }
         } catch {
@@ -431,12 +436,12 @@ export default function MenuPage() {
           return;
         }
       }
-      const added = addItemToCart(product, "SMALL", [], "", 1);
+      const added = addItemToCart(product, first.id, [], "", 1);
       if (added) {
         showToast(`Đã thêm ${product.name} vào giỏ hàng ☕`, "success");
       }
     },
-    [addItemToCart, getAvailability, showToast]
+    [addItemToCart, getAvailability, showToast, options]
   );
 
   const updateCartItemQuantity = useCallback(
@@ -1336,7 +1341,8 @@ export default function MenuPage() {
 
       {/* 2. Main Body: Switch according to activeNav */}
       <main className="flex-1">
-        {user && authToken && <OrderExpiryNotices key={user.id} apiUrl={API_URL} token={authToken} onExpired={handleExpiredOrders} />}
+        {optionsFailed && <p role="alert" className="mx-auto max-w-6xl p-4">Chưa tải được size và topping. <button className="underline" onClick={refreshProducts}>Tải lại thực đơn</button></p>}
+        {user && authToken && <OrderExpiryNotices key={`expiry-notices-${user.id}`} apiUrl={API_URL} token={authToken} onExpired={handleExpiredOrders} />}
         {activeNav === "home" && (
           <HomeScreen
             products={products}
@@ -1416,6 +1422,7 @@ export default function MenuPage() {
 
       {/* 3. Product Detail Modal */}
       <ProductModal
+        options={options}
         isOpen={isProductModalOpen}
         product={selectedProduct}
         getAvailability={selectedProduct?.recipeCapacity !== undefined ? getAvailability : undefined}
@@ -1428,6 +1435,7 @@ export default function MenuPage() {
 
       {/* 4. Cart Drawer */}
       <CartDrawer
+        options={options}
         key={user?.id ?? "guest"}
         onQuotePromotion={authToken ? async (value,mode) => {
           const cartRevision = await cart.flush();
@@ -1462,7 +1470,8 @@ export default function MenuPage() {
               return false;
             }
             const key=buildCartItemKey(item.productId,size,toppings,note);
-            const unitPrice=calculateItemPrice(item.basePrice,size,toppings);
+            const unitPrice=configuredPrice(item.basePrice,size,toppings,options);
+            if (unitPrice===null || toppings.length>5) {showToast("Vui lòng chọn size đang bán và tối đa 5 topping.","warning");return false;}
             setCartItems(previous=>{
               const other=previous.filter(row=>row.key!==item.key);
               const quantity=item.quantity+(other.find(row=>row.key===key)?.quantity ?? 0);

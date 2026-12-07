@@ -98,7 +98,11 @@ export async function verifyExpiryRestart(env, stopApi, startApi) {
     }, buyer);
     await page.goto(cfg.webUrl + '/menu#orders');
     const button = page.getByRole('button',{name:'Đánh dấu đã đọc cho đơn #' + order.id});
-    await button.click();
+    const [receipt] = await Promise.all([
+      page.waitForResponse(r=>new URL(r.url()).pathname===acknowledge && r.request().method()==='POST'),
+      button.click(),
+    ]);
+    assert.equal(receipt.status(),204);
     await button.waitFor({state:'detached'});
     assert.deepEqual(await (await request(notices,buyer.accessToken)).json(), []);
     assert.equal((await request(acknowledge,buyer.accessToken,{})).status, 204);
