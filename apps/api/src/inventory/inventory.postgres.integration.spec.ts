@@ -62,9 +62,9 @@ describe('ingredient ledger on PostgreSQL', () => {
     } finally { await app.close(); }
   });
 
-  const receipt = (quantity = '0.200'): RecordMovementDto => ({
+  const receipt = (quantity = '0.200') => ({
     requestId: randomUUID(), kind: 'RECEIPT', unit: 'kg', quantity, receiptCost: '8000', reason: 'Nhập thử',
-  });
+  } satisfies RecordMovementDto);
   const create = (unit: 'ml' | 'g' | 'piece' = 'g') => stock.create({
     name: `Kho ${randomUUID()}`, unit, lowStock: '0',
   }, actor);

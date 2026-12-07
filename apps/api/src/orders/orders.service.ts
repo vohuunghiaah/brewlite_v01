@@ -49,7 +49,9 @@ export class OrdersService {
     const entries:{order_id:number; earned:number}[] = orders.length ? await this.dataSource.query(
       "SELECT order_id,sum(points)::int AS earned FROM loyalty_entries WHERE user_id=$1 AND kind IN ('EARN','REVERSE') GROUP BY order_id",[userId]) : [];
     const earned = new Map(entries.map(entry=>[entry.order_id,entry.earned]));
-    return orders.map(order=>({...order,loyaltyPointsAwarded:earned.get(order.id) ?? 0}));
+    return orders.map(order => Object.assign(order, {
+      loyaltyPointsAwarded: earned.get(order.id) ?? 0,
+    }));
   }
 
   // Lấy chi tiết đơn hàng

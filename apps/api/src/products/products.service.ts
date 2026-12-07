@@ -47,10 +47,8 @@ export class ProductsService {
   async create(
     createProductDto: CreateProductDto,
   ): Promise<Product> {
-    const product = this.productsRepository.create({
-      ...createProductDto,
-      price: String(createProductDto.price),
-    });
+    const product = this.productsRepository.create(createProductDto);
+    product.price = String(createProductDto.price);
 
     return this.productsRepository.save(product);
   }
@@ -63,12 +61,10 @@ export class ProductsService {
     const product = await this.productsRepository.findOne({where:{id}});
     if (!product) throw new NotFoundException(`Không tìm thấy sản phẩm có ID ${id}`);
 
-    this.productsRepository.merge(product, {
-      ...updateProductDto,
-      ...(updateProductDto.price !== undefined && {
-        price: String(updateProductDto.price),
-      }),
-    });
+    this.productsRepository.merge(product, updateProductDto);
+    if (updateProductDto.price !== undefined) {
+      product.price = String(updateProductDto.price);
+    }
 
     return this.productsRepository.save(product);
   }
