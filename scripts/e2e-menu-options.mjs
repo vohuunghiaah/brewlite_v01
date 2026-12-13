@@ -62,7 +62,8 @@ try {
   assert.equal((await publish({topping:name})).status,201);
   assert.equal(await capacity(),10);
   const guest=await browser.newPage();await guest.goto(cfg.webUrl+'/menu#menu');
-  await guest.getByText(productName,{exact:true}).first().click();
+  // Use the visible, keyboard-accessible control rather than the product heading.
+  await guest.getByRole('button',{name:'Chi tiết '+productName,exact:true}).click();
   const modal=guest.getByRole('dialog',{name:'Tùy chỉnh '+productName});
   await modal.getByRole('radio',{name:size.label,exact:true}).click();
   await modal.getByLabel(name,{exact:true}).check();
