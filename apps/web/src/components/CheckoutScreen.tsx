@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { X, MapPin, Tablet, AlertCircle, QrCode } from "lucide-react";
 import { formatVND } from "./Header";
 
@@ -47,6 +47,43 @@ export default function CheckoutScreen({
   processing,
   paymentError,
 }: CheckoutScreenProps) {
+  const panel = useRef<HTMLDivElement>(null);
+  const dismiss = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!isOpen) return;
+    const previous = document.activeElement;
+    dismiss.current?.focus({ preventScroll: true });
+    return () => {
+      if (previous instanceof HTMLElement && previous.isConnected) previous.focus({ preventScroll: true });
+    };
+  }, [isOpen]);
+  useEffect(() => {
+    if (!isOpen) return;
+    function keydown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        // The drawer underneath must stay open when just this dialog closes.
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        if (!processing) onClose();
+      } else if (event.key === "Tab" && panel.current) {
+        const controls = panel.current.querySelectorAll<HTMLElement>(
+          "button:enabled, input:enabled:not([type=radio]), input[type=radio]:enabled:checked"
+        );
+        const first = controls[0];
+        const last = controls[controls.length - 1];
+        if (!first) {
+          event.preventDefault();
+          panel.current.focus();
+        } else if (!panel.current.contains(document.activeElement) ||
+                   document.activeElement === (event.shiftKey ? first : last)) {
+          event.preventDefault();
+          (event.shiftKey ? last : first).focus();
+        }
+      }
+    }
+    window.addEventListener("keydown", keydown, true);
+    return () => window.removeEventListener("keydown", keydown, true);
+  }, [isOpen, processing, onClose]);
   const [clock, setClock] = useState(() => ({ wall: Date.now(), elapsed: performance.now() }));
   useEffect(() => {
     if (!isOpen || !expiresAt) return;
@@ -55,7 +92,7 @@ export default function CheckoutScreen({
   }, [isOpen, expiresAt]);
   const remaining = displayDeadline !== undefined ? displayDeadline - clock.elapsed
     : expiresAt ? Date.parse(expiresAt) - clock.wall : null;
-  const seconds = remaining === null ? null : Math.max(0, Math.ceil(remaining / 1000));
+  const seconds = remaining === null ? null : Number.isFinite(remaining) ? Math.max(0, Math.ceil(remaining / 1000)) : 0;
   if (!isOpen) return null;
 
   const paymentOptions: {
@@ -101,8 +138,11 @@ export default function CheckoutScreen({
       role="dialog"
       aria-modal="true"
       aria-label={`Thanh toán đơn #${orderId}`}
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in"
-      onClick={onClose}
+      className="cafe-dialog fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in"
+      onClick={processing ? undefined : onClose}
+      ref={panel}
+      tabIndex={-1}
+      aria-busy={processing}
     >
       {/* Backdrop */}
       <div className="absolute inset-0 bg-[#3D261D]/50 backdrop-blur-sm" />
@@ -126,8 +166,10 @@ export default function CheckoutScreen({
           </div>
           <button
             onClick={onClose}
+            ref={dismiss}
+            disabled={processing}
             aria-label="Đóng cửa sổ thanh toán"
-            className="w-8 h-8 bg-[#FAF6F0] hover:bg-[#EFE8DF] text-[#3D261D] rounded-full flex items-center justify-center transition-colors"
+            className="w-11 h-11 bg-[#FAF6F0] hover:bg-[#EFE8DF] text-[#3D261D] rounded-full flex items-center justify-center transition-colors"
           >
             <X size={16} />
           </button>
@@ -139,7 +181,7 @@ export default function CheckoutScreen({
           {paymentError && (
             <div
               role="alert"
-              className="bg-[#EF4444]/10 border border-[#EF4444]/30 rounded-2xl p-3 text-xs text-[#EF4444] font-semibold flex items-center gap-2"
+              className="bg-[#EF4444]/10 border border-[#EF4444]/30 rounded-2xl p-3 text-xs text-[#991B1B] font-semibold flex items-center gap-2"
             >
               <AlertCircle size={16} className="shrink-0" />
               <span>{paymentError}</span>
@@ -154,7 +196,7 @@ export default function CheckoutScreen({
           <div className="bg-[#FAF6F0] border border-[#EFE8DF] rounded-2xl p-4 flex items-center justify-between">
             <div>
               <p className="text-xs text-[#6B4235] font-semibold">Tổng tiền thanh toán</p>
-              <p className="text-2xl font-black text-[#C28D58] mt-0.5">
+              <p className="text-2xl font-black text-[#824419] mt-0.5">
                 {formatVND(totalAmount)}
               </p>
             </div>
@@ -171,6 +213,8 @@ export default function CheckoutScreen({
             <div className="grid grid-cols-2 gap-3">
               <button
                 type="button"
+                disabled={processing}
+                aria-pressed={pickupMethod === "AT_COUNTER"}
                 onClick={() => onPickupMethodChange("AT_COUNTER")}
                 className={`p-3 rounded-2xl border-2 transition-all flex items-center gap-2.5 text-left ${
                   pickupMethod === "AT_COUNTER"
@@ -189,6 +233,8 @@ export default function CheckoutScreen({
 
               <button
                 type="button"
+                disabled={processing}
+                aria-pressed={pickupMethod === "AT_TABLE"}
                 onClick={() => onPickupMethodChange("AT_TABLE")}
                 className={`p-3 rounded-2xl border-2 transition-all flex items-center gap-2.5 text-left ${
                   pickupMethod === "AT_TABLE"
@@ -217,6 +263,7 @@ export default function CheckoutScreen({
                 </label>
                 <input
                   id="table-number-input"
+                  disabled={processing}
                   type="text"
                   required
                   value={tableNumber}
@@ -237,13 +284,9 @@ export default function CheckoutScreen({
               {paymentOptions.map((opt) => {
                 const selected = paymentMethod === opt.id;
                 return (
-                  <div
+                  <label
                     key={opt.id}
-                    role="radio"
-                    aria-checked={selected}
-                    tabIndex={0}
-                    onClick={() => onPaymentMethodChange(opt.id)}
-                    className={`flex items-center justify-between p-3 rounded-2xl border-2 cursor-pointer transition-all ${
+                    className={`flex items-center justify-between gap-3 p-3 rounded-2xl border-2 cursor-pointer has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[#3D261D] ${
                       selected
                         ? "border-[#C28D58] bg-[#FAF6F0]"
                         : "border-[#EFE8DF] bg-white hover:border-[#C28D58]/50"
@@ -260,16 +303,17 @@ export default function CheckoutScreen({
                         </p>
                       </div>
                     </div>
-                    <div
-                      className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${
-                        selected
-                          ? "border-[#C28D58] bg-[#C28D58]"
-                          : "border-[#EFE8DF]"
-                      }`}
-                    >
-                      {selected && <div className="w-2 h-2 rounded-full bg-white" />}
-                    </div>
-                  </div>
+                    <input
+                      type="radio"
+                      name="payment-method"
+                      aria-label={opt.title}
+                      value={opt.id}
+                      checked={selected}
+                      disabled={processing}
+                      onChange={() => onPaymentMethodChange(opt.id)}
+                      className="size-5 shrink-0 accent-[#6B4235]"
+                    />
+                  </label>
                 );
               })}
             </div>
@@ -286,7 +330,7 @@ export default function CheckoutScreen({
                   ? "Mã QR Ví MoMo (Mô phỏng)"
                   : "Cổng thanh toán thẻ (Mô phỏng)"}
               </span>
-              <span className="text-[10px] font-bold text-[#C28D58] bg-[#EFE8DF] px-2 py-0.5 rounded-full">
+              <span className="text-[10px] font-bold text-[#6B4235] bg-[#EFE8DF] px-2 py-0.5 rounded-full">
                 Mô phỏng Cashless
               </span>
             </div>
@@ -372,6 +416,7 @@ export default function CheckoutScreen({
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
+                  disabled={processing}
                   onClick={() => onTestModeChange("SUCCESS")}
                   className={`px-2 py-1 rounded-lg text-[10px] font-bold transition-all ${
                     testMode === "SUCCESS"
@@ -383,6 +428,7 @@ export default function CheckoutScreen({
                 </button>
                 <button
                   type="button"
+                  disabled={processing}
                   onClick={() => onTestModeChange("FAILED")}
                   className={`px-2 py-1 rounded-lg text-[10px] font-bold transition-all ${
                     testMode === "FAILED"
@@ -400,9 +446,9 @@ export default function CheckoutScreen({
           <div className="pt-2">
             <button
               type="button"
-              disabled={processing || seconds === 0 || paymentMode === "disabled"}
+              disabled={processing || !Number.isFinite(totalAmount) || totalAmount <= 0 || seconds === 0 || paymentMode === "disabled"}
               onClick={onConfirmPayment}
-              className="w-full bg-[#C28D58] hover:bg-[#3D261D] text-white py-3.5 rounded-2xl font-bold text-sm transition-all duration-200 shadow-md active:scale-95 disabled:opacity-50 flex items-center justify-center gap-2"
+              className="w-full bg-[#155746] hover:bg-[#0D4035] text-white py-3.5 rounded-md font-bold text-sm transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
             >
               {processing ? (
                 <span>Đang xử lý giao dịch...</span>

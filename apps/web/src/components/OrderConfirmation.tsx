@@ -105,7 +105,7 @@ export default function OrderConfirmation({
   const isTable = pickupMethod === "AT_TABLE" || (tableNumber && tableNumber.trim().length > 0);
 
   let badgeText = "Đã thanh toán";
-  let badgeColor = "bg-[#10B981]/20 text-[#10B981] border-[#10B981]/30";
+  let badgeColor = "bg-[#10B981]/20 text-[#A7F3D0] border-[#10B981]/30";
   let dotColor = "bg-[#10B981]";
   let headerTitle = "Đặt hàng thành công!";
   let headerSubtitle = isTable
@@ -130,7 +130,7 @@ export default function OrderConfirmation({
     headerSubtitle = ready ? "Vui lòng xuất trình mã nhận đồ uống khi nhận đơn." : "Nhân viên đang chuẩn bị đồ uống của bạn.";
   } else if (isCompleted) {
     badgeText = "Hoàn tất";
-    badgeColor = "bg-[#10B981]/20 text-[#10B981] border-[#10B981]/30";
+    badgeColor = "bg-[#10B981]/20 text-[#A7F3D0] border-[#10B981]/30";
     dotColor = "bg-[#10B981]";
     headerTitle = "Đơn hàng hoàn tất";
     headerSubtitle = "Đơn hàng đã được phục vụ hoàn tất. Cảm ơn bạn đã ghé thăm BrewLite!";
@@ -259,7 +259,7 @@ export default function OrderConfirmation({
           {/* Grand Total */}
           <div className="flex justify-between items-center pt-2 border-t border-[#EFE8DF]">
             <span className="text-xs font-bold text-[#3D261D]">Tổng tiền</span>
-            <span className="text-lg font-black text-[#C28D58]">
+            <span className="text-lg font-black text-[#824419]">
               {formatVND(totalAmount)}
             </span>
           </div>

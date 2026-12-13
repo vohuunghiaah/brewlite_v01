@@ -305,7 +305,7 @@ async function runAcceptanceTest() {
     console.log('✔ Đã chọn Giao tận bàn và nhập số bàn: Bàn VIP B-12');
 
     // Chọn phương thức VietQR
-    const vietqrOption = checkoutModal.locator('div[role="radio"]:has-text("VietQR")').first();
+    const vietqrOption = checkoutModal.getByRole('radio', { name: /VietQR/ });
     await vietqrOption.click();
     console.log('✔ Đã chọn phương thức thanh toán VietQR');
 

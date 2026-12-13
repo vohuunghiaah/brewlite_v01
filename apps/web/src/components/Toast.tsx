@@ -17,17 +17,17 @@ export function Toast({ toast, onDismiss }: ToastProps) {
   const config = {
     success: {
       icon: CheckCircle,
-      bg: "bg-[#10B981]",
+      bg: "bg-[#11604A]",
       text: "text-white",
     },
     error: {
       icon: XCircle,
-      bg: "bg-[#EF4444]",
+      bg: "bg-[#AF2727]",
       text: "text-white",
     },
     warning: {
       icon: AlertTriangle,
-      bg: "bg-[#D97706]",
+      bg: "bg-[#92400E]",
       text: "text-white",
     },
     info: {
@@ -64,7 +64,7 @@ export function ToastContainer({
   return (
     <div
       aria-label="Thông báo hệ thống"
-      className="fixed top-5 right-5 z-[100] flex flex-col gap-2.5 pointer-events-none max-w-md w-full px-4 sm:px-0 sm:w-auto"
+      className="fixed inset-x-4 top-20 z-[100] flex flex-col gap-2.5 pointer-events-none max-w-md sm:left-auto sm:right-5 sm:w-auto"
     >
       {toasts.map((toast) => (
         <Toast key={toast.id} toast={toast} onDismiss={onDismiss} />

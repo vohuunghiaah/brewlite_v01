@@ -1,7 +1,14 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { Plus_Jakarta_Sans } from "next/font/google";
+import { Lora, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
+import "./storefront.css";
+
+const lora = Lora({
+  variable: "--font-brew-display",
+  subsets: ["latin", "vietnamese"],
+  display: "swap",
+});
 
 const plusJakartaSans = Plus_Jakarta_Sans({
   variable: "--font-plus-jakarta-sans",
@@ -17,7 +24,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="vi" suppressHydrationWarning>
-      <body className={plusJakartaSans.variable}>
+      <body className={[plusJakartaSans.variable, lora.variable].join(" ")}>
         {children}
       </body>
     </html>

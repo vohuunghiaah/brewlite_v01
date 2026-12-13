@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Search, Plus, ChevronRight, AlertCircle, RefreshCw, ShoppingBag } from "lucide-react";
+import { Search, Plus, ChevronRight, X, RefreshCw, ShoppingBag } from "lucide-react";
 import { formatVND } from "./Header";
 
 export interface Product {
@@ -55,6 +55,13 @@ export interface StockBadgeInfo {
   isOutOfStock: boolean;
 }
 
+/** Display only: inventory and price continue to come from the server. */
+export function menuUnit(name: string) {
+  if (/^(bánh\s|croissant|cookie|pastry)/i.test(name.trim())) return "cái";
+  if (/^nước suối/i.test(name.trim())) return "chai";
+  return "ly";
+}
+
 /**
  * Display logic for product inventory badges:
  * - stock > 10 and isAvailable=true: "Còn X ly", neutral green styling.
@@ -67,7 +74,7 @@ export function getStockBadgeInfo(product: Product): StockBadgeInfo {
     product.stock === undefined ||
     product.stock === null ||
     typeof product.stock !== "number" ||
-    isNaN(product.stock) ||
+    !Number.isFinite(product.stock) ||
     product.stock < 0
   ) {
     return {
@@ -87,17 +94,21 @@ export function getStockBadgeInfo(product: Product): StockBadgeInfo {
 
   if (product.stock >= 1 && product.stock <= 10) {
     return {
-      text: `Sắp hết · Còn ${product.stock} ly`,
+      text: `Sắp hết · Còn ${product.stock} ${menuUnit(product.name)}`,
       className: "bg-[#984507] text-white border border-amber-400/50",
       isOutOfStock: false,
     };
   }
 
   return {
-    text: `Còn ${product.stock} ly`,
+    text: `Còn ${product.stock} ${menuUnit(product.name)}`,
     className: "bg-[#046348] text-white border border-emerald-400/40",
     isOutOfStock: false,
   };
+}
+
+export function canOrder(product: Product) {
+  return product.isAvailable && typeof product.stock === "number" && Number.isFinite(product.stock) && product.stock > 0;
 }
 
 export interface ProductCardProps {
@@ -120,129 +131,54 @@ export function ProductCard({
   const stock = product.stock;
   const isStockKnown =
     typeof stock === "number" &&
-    !isNaN(stock) &&
+    Number.isFinite(stock) &&
     stock >= 0;
   const isMaxInCart =
     product.recipeCapacity === undefined && isStockKnown && typeof stock === "number" && cartCount > 0 && cartCount >= stock;
   const imgSrc = getProductImage(product);
   const numPrice = Number(product.price);
 
+  const disabled = !isStockKnown || isOutOfStock || isMaxInCart;
+  const addLabel = !isStockKnown ? `Chưa rõ tồn kho của ${product.name}`
+    : isOutOfStock ? `${product.name} đã hết hàng`
+    : isMaxInCart ? `Đã đạt giới hạn tồn kho của ${product.name}`
+    : `Thêm nhanh ${product.name} vào giỏ`;
+
   return (
-    <article
-      className="productCard group bg-white border border-[#EFE8DF] rounded-2xl overflow-hidden shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 flex flex-col relative"
-    >
-      {/* Image Container */}
-      <div
-        className="relative overflow-hidden bg-[#EFE8DF] aspect-[4/3] cursor-pointer"
-        onClick={() => onOpenDetail(product)}
-      >
+    <article className="productCard cafe-row" data-unavailable={!isStockKnown || isOutOfStock}>
+      <div className="cafe-thumb">
         {!imgLoaded && !imgError && <div className="absolute inset-0 skeleton" />}
-        {imgError ? (
-          <div className="w-full h-full flex flex-col items-center justify-center bg-[#FAF6F0] text-[#6B4235] p-3 text-center">
-            <span className="text-xs font-bold leading-snug">{product.name}</span>
-          </div>
-        ) : (
+        {imgError ? <span>{product.name}</span> : (
           /* eslint-disable-next-line @next/next/no-img-element */
-          <img
-            src={imgSrc}
-            alt={product.name}
-            className={`w-full h-full object-cover transition-all duration-500 group-hover:scale-105 ${
-              imgLoaded ? "opacity-100" : "opacity-0"
-            } ${isOutOfStock ? "grayscale opacity-50" : ""}`}
-            onLoad={() => setImgLoaded(true)}
-            onError={() => {
-              setImgError(true);
-              setImgLoaded(true);
-            }}
-          />
-        )}
-
-        {/* Stock Badge - Top Left */}
-        <span
-          className={`stockBadge absolute top-2.5 left-2.5 z-10 text-[10px] sm:text-[11px] font-bold px-2.5 py-0.5 rounded-full shadow backdrop-blur-sm tracking-wide ${badgeInfo.className}`}
-        >
-          {badgeInfo.text}
-        </span>
-
-        {/* Cart Quantity Badge - Top Right (When item is in cart) */}
-        {cartCount > 0 && (
-          <span
-            className="cartBadge absolute top-2.5 right-2.5 z-10 bg-[#3D261D]/90 text-[#FAF6F0] text-[10px] sm:text-[11px] font-bold px-2.5 py-0.5 rounded-full border border-white/20 shadow backdrop-blur-sm flex items-center gap-1"
-          >
-            <ShoppingBag size={11} className="text-[#C28D58]" />
-            <span>Trong giỏ: {cartCount}</span>
-          </span>
+          <img src={imgSrc} alt={product.name} onLoad={() => setImgLoaded(true)} onError={() => setImgError(true)} />
         )}
       </div>
-
-      {/* Content */}
-      <div className="p-3.5 sm:p-4 flex flex-col gap-2 flex-1">
-        <div
-          className="cursor-pointer"
-          onClick={() => onOpenDetail(product)}
-        >
-          <h3 className="font-bold text-[#3D261D] text-sm sm:text-base leading-tight line-clamp-1 group-hover:text-[#C28D58] transition-colors">
-            {product.name}
-          </h3>
-          <p className="text-[#6B4235] text-xs mt-1 line-clamp-2 leading-relaxed">
-            {product.description || "Hương vị thơm ngon hảo hạng từ nguồn nguyên liệu chọn lọc của BrewLite."}
-          </p>
+      <div className="cafe-product">
+        <div className="cafe-line">
+          <h3>{product.name}</h3>
+          <strong>{formatVND(numPrice)}</strong>
         </div>
-
-        {/* Pricing & Actions */}
-        <div className="flex flex-wrap items-center justify-between gap-1 mt-auto pt-2 border-t border-[#FAF6F0]">
-          <div>
-            <span className="font-extrabold text-espresso text-base sm:text-lg">
-              {formatVND(numPrice)}
-            </span>
-          </div>
-
-          <div className="flex items-center gap-1.5">
-            {/* Detail button */}
-            <button
-              type="button"
-              onClick={() => onOpenDetail(product)}
-              className="flex items-center gap-0.5 text-[#3D261D] min-h-11 text-xs font-bold hover:text-espresso-muted px-2 py-1 rounded-xl hover:bg-[#FAF6F0] transition-colors"
-            >
-              <span>Chi tiết</span>
-              <ChevronRight size={13} />
-            </button>
-
-            {/* Quick add button */}
-            <button
-              type="button"
-              disabled={!isStockKnown || isOutOfStock || isMaxInCart}
-              onClick={(e) => {
-                e.stopPropagation();
-                onQuickAdd(product);
-              }}
-              title={
-                !isStockKnown
-                  ? "Chưa rõ tồn kho"
-                  : isOutOfStock
-                  ? "Hết hàng"
-                  : isMaxInCart
-                  ? "Đã chọn tối đa số lượng tồn kho"
-                  : "Thêm nhanh"
-              }
-              aria-label={
-                !isStockKnown
-                  ? `Chưa rõ tồn kho của ${product.name}`
-                  : isOutOfStock
-                  ? `${product.name} đã hết hàng`
-                  : isMaxInCart
-                  ? `Đã đạt giới hạn tồn kho của ${product.name}`
-                  : `Thêm nhanh ${product.name} vào giỏ`
-              }
-              className={`w-11 h-11 rounded-xl flex items-center justify-center transition-all duration-200 shrink-0 shadow-sm ${
-                !isStockKnown || isOutOfStock || isMaxInCart
-                  ? "bg-gray-200 text-gray-400 cursor-not-allowed"
-                  : "bg-[#3D261D] hover:bg-[#C28D58] text-white active:scale-90"
-              }`}
-            >
-              <Plus size={16} strokeWidth={2.5} />
-            </button>
-          </div>
+        {product.description && <p>{product.description}</p>}
+        <div className="cafe-inventory">
+          <span className="stockBadge">
+            <span aria-hidden className={badgeInfo.className} />{badgeInfo.text}
+          </span>
+          {cartCount > 0 && <span className="cartBadge">
+            <ShoppingBag size={13} aria-hidden />Trong giỏ: {cartCount}
+          </span>}
+        </div>
+        <div className="cafe-row-actions">
+          <button type="button" className="cafe-detail" onClick={() => onOpenDetail(product)}
+            aria-label={`Chi tiết ${product.name}`}>
+            Chi tiết <ChevronRight size={15} aria-hidden />
+          </button>
+          <button type="button" disabled={disabled} onClick={() => onQuickAdd(product)}
+            title={!isStockKnown ? "Chưa rõ tồn kho" : isOutOfStock ? "Hết hàng"
+              : isMaxInCart ? "Đã chọn tối đa số lượng tồn kho" : "Thêm nhanh"}
+            aria-label={addLabel} className="cafe-add">
+            {!disabled && <Plus size={17} strokeWidth={2.3} aria-hidden />}
+            {disabled ? (isMaxInCart && !isOutOfStock ? "Đã đủ" : "Tạm ngưng") : "Thêm"}
+          </button>
         </div>
       </div>
     </article>
@@ -278,7 +214,7 @@ export default function MenuScreen({
   onQuickAdd,
   cartCounts = {},
 }: MenuScreenProps) {
-  const [isSearchFocused, setIsSearchFocused] = useState(false);
+  const [availableOnly, setAvailableOnly] = useState(false);
   const filters = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const row = filters.current;
@@ -291,128 +227,68 @@ export default function MenuScreen({
     }
   }, [selectedCategory, categories.length]);
 
+  const visible = availableOnly ? products.filter(canOrder) : products;
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
-      <div className="mb-5 flex flex-wrap items-baseline justify-between gap-3">
-        <h1 className="text-3xl font-extrabold tracking-tight text-espresso">Thực đơn</h1>
-        <p role="status" className="text-sm text-espresso-muted">
-          {loading ? "Đang tải thực đơn…" : !error && `${products.length} món`}
-        </p>
+    <section className="cafe-wrap cafe-menu" aria-labelledby="menu-title">
+      <div className="cafe-tools">
+        <h1 id="menu-title">Thực đơn</h1>
+        <div className="cafe-search">
+          <Search size={19} aria-hidden />
+          <input type="text" role="searchbox" value={search} onChange={event => onSearchChange(event.target.value)}
+            placeholder="Tìm tên món" aria-label="Tìm tên món" />
+          {search && <button type="button" onClick={() => onSearchChange("")} aria-label="Xóa tìm kiếm">
+            <X size={18} aria-hidden />
+          </button>}
+        </div>
       </div>
-          {/* Search Bar with searchbox role */}
-          <div className={`relative mb-5 transition-all duration-200 ${isSearchFocused ? "scale-[1.01]" : ""}`}>
-            <Search
-              size={18}
-              className="absolute left-4 top-1/2 -translate-y-1/2 text-[#C28D58] pointer-events-none"
-              strokeWidth={2.5}
-            />
-            <input
-              type="text"
-              role="searchbox"
-              value={search}
-              onChange={(e) => onSearchChange(e.target.value)}
-              onFocus={() => setIsSearchFocused(true)}
-              onBlur={() => setIsSearchFocused(false)}
-              placeholder="Tìm tên đồ uống"
-              aria-label="Tìm kiếm đồ uống"
-              className="w-full bg-white border border-[#EFE8DF] rounded-2xl pl-11 pr-10 py-3 text-sm text-[#3D261D] placeholder:text-espresso-muted shadow-sm focus:outline-none focus:border-[#C28D58] focus:shadow-md transition-all duration-200"
-            />
-            {search && (
-              <button
-                onClick={() => onSearchChange("")}
-                aria-label="Xóa tìm kiếm"
-                className="absolute right-1 top-1/2 -translate-y-1/2 text-[#6B4235] hover:text-[#EF4444] transition-colors text-xl leading-none w-10 h-10 flex items-center justify-center rounded-full hover:bg-[#FAF6F0]"
-              >
-                ×
-              </button>
-            )}
-          </div>
-
-          {/* Category Pills */}
-          <div ref={filters} role="group" aria-label="Nhóm món" className="flex gap-2 overflow-x-auto p-1 mb-5">
-            {categories.map((cat) => (
-              <button
-                key={cat}
-                aria-pressed={selectedCategory === cat}
-                onClick={() => onCategoryChange(cat)}
-                className={`min-h-11 shrink-0 px-4 py-2 rounded-full text-sm font-bold transition-all duration-200 ${
-                  selectedCategory === cat
-                    ? "bg-[#3D261D] text-[#FAF6F0] shadow-sm scale-105"
-                    : "bg-white border border-[#EFE8DF] text-[#6B4235] hover:border-[#C28D58] hover:text-[#3D261D]"
-                }`}
-              >
-                {cat}
-              </button>
-            ))}
-          </div>
-      {/* Loading Skeleton */}
-      {loading && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-          {Array.from({ length: 8 }).map((_, i) => (
-            <div key={i} className="bg-white border border-[#EFE8DF] rounded-2xl overflow-hidden shadow-sm flex flex-col">
-              <div className="aspect-[4/3] skeleton" />
-              <div className="p-4 space-y-3">
-                <div className="h-4 bg-[#EFE8DF] rounded-md skeleton w-3/4" />
-                <div className="h-3 bg-[#EFE8DF] rounded-md skeleton w-full" />
-                <div className="h-5 bg-[#EFE8DF] rounded-md skeleton w-1/3 pt-2" />
+      <div ref={filters} role="group" aria-label="Nhóm món" className="cafe-tabs">
+        {categories.map(cat => <button type="button" key={cat} aria-pressed={selectedCategory === cat}
+          onClick={() => onCategoryChange(cat)}>{cat}</button>)}
+      </div>
+      <div className="cafe-results">
+        <p role="status">{loading ? "Đang tải thực đơn…" : !error && `${visible.length} món`}</p>
+        <label><input type="checkbox" checked={availableOnly} onChange={event => setAvailableOnly(event.target.checked)} />
+          Chỉ món còn bán
+        </label>
+      </div>
+      {loading ? (
+        <div className="cafe-list" aria-hidden>
+          {Array.from({ length: 6 }, (_, i) => (
+            <div key={i} className="cafe-row">
+              <div className="cafe-thumb skeleton" />
+              <div className="space-y-4">
+                <div className="h-5 skeleton w-3/4" />
+                <div className="h-3 skeleton w-full" />
+                <div className="h-4 skeleton w-1/3" />
               </div>
             </div>
           ))}
         </div>
-      )}
-
-      {/* Error state */}
-      {!loading && error && (
-        <div className="bg-white border border-[#EF4444]/20 rounded-3xl p-8 text-center max-w-md mx-auto my-8 shadow-sm">
-          <AlertCircle size={40} className="text-[#EF4444] mx-auto mb-3" />
-          <h3 className="font-extrabold text-[#3D261D] text-lg mb-1">Không thể tải thực đơn</h3>
-          <p className="text-[#6B4235] text-sm mb-5 leading-relaxed">{error}</p>
-          <button
-            onClick={onRetry}
-            className="inline-flex items-center gap-2 bg-[#3D261D] hover:bg-[#C28D58] text-white px-5 py-2.5 rounded-2xl font-bold text-xs transition-colors shadow"
-          >
-            <RefreshCw size={14} />
-            <span>Thử lại</span>
+      ) : error ? (
+        <div role="alert" className="cafe-empty">
+          <h2>Không thể tải thực đơn</h2>
+          <p>{error}</p>
+          <button type="button" onClick={onRetry} className="cafe-cta">
+            <RefreshCw size={16} aria-hidden />Thử lại
           </button>
         </div>
-      )}
-
-      {/* Empty state */}
-      {!loading && !error && products.length === 0 && (
-        <div className="bg-white border border-[#EFE8DF] rounded-3xl p-10 text-center max-w-md mx-auto my-8 shadow-sm">
-          <div className="w-16 h-16 bg-[#FAF6F0] rounded-full flex items-center justify-center mx-auto mb-3 text-[#C28D58]">
-            <Search size={28} />
-          </div>
-          <h3 className="font-extrabold text-[#3D261D] text-lg mb-1">Không tìm thấy đồ uống phù hợp</h3>
-          <p className="text-[#6B4235] text-xs leading-relaxed mb-4">
-            Vui lòng thử tìm kiếm với từ khóa khác hoặc chọn lại danh mục đồ uống.
-          </p>
-          <button
-            onClick={() => {
-              onSearchChange("");
-              onCategoryChange("Tất cả");
-            }}
-            className="min-h-11 text-sm font-bold text-espresso-muted underline"
-          >
-            Xóa bộ lọc tìm kiếm
-          </button>
+      ) : !visible.length ? (
+        <div className="cafe-empty">
+          <h2>Không tìm thấy đồ uống phù hợp</h2>
+          <p>{availableOnly && products.length ? "Không có món nào đang mở bán trong danh sách này."
+            : "Thử tìm tên khác hoặc chọn lại nhóm món."}</p>
+          <button type="button" className="cafe-cta" onClick={() => {
+            setAvailableOnly(false);
+            onSearchChange("");
+            onCategoryChange("Tất cả");
+          }}>Xóa bộ lọc tìm kiếm</button>
+        </div>
+      ) : (
+        <div className="cafe-list">
+          {visible.map(product => <ProductCard key={product.id} product={product} onOpenDetail={onOpenProduct}
+            onQuickAdd={onQuickAdd} cartCount={cartCounts[product.id] ?? 0} />)}
         </div>
       )}
-
-      {/* Product Grid */}
-      {!loading && !error && products.length > 0 && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-          {products.map((product) => (
-            <ProductCard
-              key={product.id}
-              product={product}
-              onOpenDetail={onOpenProduct}
-              onQuickAdd={onQuickAdd}
-              cartCount={cartCounts[product.id] || 0}
-            />
-          ))}
-        </div>
-      )}
-    </div>
+    </section>
   );
 }

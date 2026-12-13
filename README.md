@@ -22,6 +22,24 @@ docker compose --env-file .env.v01.local up --build -d --wait
 
 Mở [trang chủ](http://localhost:23000/), [thực đơn](http://localhost:23000/menu), [quầy](http://localhost:23000/store) hoặc [readiness](http://localhost:23001/health). PostgreSQL phát triển dùng loopback 25432. Ứng dụng tự chạy migration. Chỉ môi trường phát triển và kiểm thử tạo danh mục mẫu. Xem [sổ tay vận hành](docs/operations/RELEASE.md) khi chuẩn bị staging.
 
+## Chạy thử luồng mua hàng mà không mở bán
+
+Trên Node.js 24, chạy từ thư mục gốc. Cần Chrome, Edge hoặc Chromium của Playwright. Nếu máy chưa có trình duyệt, chạy `node scripts/node_modules/playwright/cli.js install chromium --only-shell` sau khi cài phụ thuộc.
+
+```sh
+npm ci --prefix apps/web
+npm ci --prefix scripts
+npm run demo:checkout
+```
+
+Lệnh trên build giao diện Next.js và chạy [kịch bản trình duyệt](scripts/demo-checkout.mjs) trên loopback, với hai kích thước 1366 × 900 và 390 × 844. Có thể cần mạng khi cài gói và build phông chữ. Nếu đã build đúng phiên bản, chỉ cần chạy `node scripts/demo-checkout.mjs`. Mỗi lần chạy lưu 10 ảnh trong thư mục riêng `test-results/checkout-demo-*`, in đường dẫn rồi đóng trình duyệt.
+
+- Dữ liệu **mô phỏng trong trình duyệt**: bốn món, trong đó một món hết hàng. Kiểm tra thanh điều hướng, lọc theo tình trạng bán, tìm kiếm, đặt lại bộ lọc và nhóm món. Đặt một ly, kiểm tra chỉ tạo một đơn, đổi phương thức bằng bàn phím và đóng bằng Escape.
+- Sau phản hồi chờ đối soát, tải lại trang với giỏ đã trống. Mở lại đơn, kiểm tra số tiền và phương thức ban đầu, gửi lại với cùng khóa, xem vé. Giao diện không coi việc mất phản hồi là thất bại.
+- Không cần tài khoản thật, Docker, API chạy riêng hay PostgreSQL. Demo không ghi vào kho và không chứng minh tính đúng của giao dịch phía máy chủ. Dùng bộ nghiệm thu Compose bên dưới cho kiểm tra tích hợp.
+
+Trong ứng dụng, lần thanh toán chưa rõ kết quả giữ khóa riêng theo tài khoản và đơn trong tab hiện tại. Nếu tắt bộ nhớ phiên, ứng dụng chỉ giữ khóa khi trang còn mở. Kiểm tra lịch sử trước khi thử lại ở tab khác. Khi đăng xuất, chuyển tài khoản ở tab khác hoặc phiên hết hạn, giao diện bỏ thông tin của phiên cũ. Để tìm lại đơn, đăng nhập đúng tài khoản và mở **Lịch sử**.
+
 ## Kiểm tra thay đổi
 
 ```sh

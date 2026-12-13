@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { X, Plus, ShoppingBag } from "lucide-react";
 import { originalOptions, configuredPrice, type MenuOptions } from "./menu-options";
 import { formatVND } from "./Header";
-import { Product, getProductImage, getStockBadgeInfo } from "./MenuScreen";
+import { Product, getProductImage, getStockBadgeInfo, menuUnit } from "./MenuScreen";
 
 export interface CustomizationOption {
   size: "SMALL" | "MEDIUM" | "LARGE";
@@ -120,7 +120,7 @@ function ProductModalInner({
       role="dialog"
       aria-modal="true"
       aria-label={`Tùy chỉnh ${product.name}`}
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in"
+      className="cafe-dialog fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in"
       onClick={onClose}
     >
       {/* Backdrop */}
@@ -135,7 +135,7 @@ function ProductModalInner({
         <button
           onClick={onClose}
           aria-label="Đóng cửa sổ"
-          className="absolute top-4 right-4 z-10 w-8 h-8 bg-black/20 hover:bg-black/30 rounded-full flex items-center justify-center text-white transition-colors"
+          className="absolute top-4 right-4 z-10 w-11 h-11 bg-black/65 hover:bg-black/80 rounded-full flex items-center justify-center text-white transition-colors"
         >
           <X size={16} />
         </button>
@@ -196,19 +196,19 @@ function ProductModalInner({
               )}
             </div>
             <div className="text-right shrink-0">
-              <span className="text-xl sm:text-2xl font-black text-[#C28D58]">
+              <span className="text-xl sm:text-2xl font-black text-[#83421D]">
                 {unitPrice===null ? "Chưa có giá cho lựa chọn này" : formatVND(unitPrice)}
               </span>
-              <p className="text-[10px] text-[#6B4235]">/ ly</p>
+              <p className="text-[10px] text-[#6B4235]">/ {menuUnit(product.name)}</p>
             </div>
           </div>
 
           {/* Size Selection */}
           <div>
             <p className="text-xs font-bold text-[#3D261D] uppercase tracking-wider mb-2">
-              Kích cỡ ly
+              {menuUnit(product.name) === "ly" ? "Kích cỡ ly" : "Kích cỡ"}
             </p>
-            <div role="radiogroup" aria-label="Chọn kích cỡ ly" className="grid grid-cols-3 gap-2">
+            <div role="radiogroup" aria-label={menuUnit(product.name) === "ly" ? "Chọn kích cỡ ly" : "Chọn kích cỡ"} className="grid grid-cols-3 gap-2">
               {options.sizes.map((s) => (
                 <button
                   key={s.id}

@@ -4,10 +4,10 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { usePathname } from "next/navigation";
 import type { FormEvent } from "react";
 import { checkoutIntent, forgetCheckout, rememberedCheckoutKey } from "./checkout-intent.mjs";
+import { beginPayment, clearPaymentAttempts, finishPayment, rememberedAttempt } from "./payment-attempt";
 import { fetchProducts } from "./products.mjs";
 import {
   createAuthController,
-  generatePaymentIdempotencyKey,
   createMenuModalController,
   getCategory,
   buildCartItemKey,
@@ -58,6 +58,12 @@ interface PendingOrderState {
   totalAmount?: number;
   items?: CartItem[];
   isHistorical?: boolean;
+}
+
+function maySubmitPayment(order: PendingOrderState) {
+  if (order.paymentMode === "disabled") return false;
+  if (order.displayDeadline !== undefined) return order.displayDeadline > performance.now();
+  return !order.expiresAt || Date.parse(order.expiresAt) > Date.now();
 }
 
 interface ModalState {
@@ -127,7 +133,19 @@ function ticketItemsFromOrder(order:OrderHistoryItem):CartItem[] {
         : [];
 }
 
+type ResetReason = "logout" | "expired" | "external";
+
+// Changing identity must invalidate the entire ordering view, including child
+// dialog state, contact inputs, offers, pending orders and in-flight responses.
 export default function MenuPage() {
+  const [view, setView] = useState({ generation: 0, expired: false });
+  const reset = useCallback((reason: ResetReason) => {
+    setView(old => ({ generation: old.generation + 1, expired: reason === "expired" }));
+  }, []);
+  return <MenuSession key={view.generation} expired={view.expired} reset={reset} />;
+}
+
+function MenuSession({ expired, reset }: { expired: boolean; reset: (reason: ResetReason) => void }) {
   const pathname = usePathname();
   const initialView: NavView = pathname === "/" ? "home" : "menu";
 
@@ -150,7 +168,7 @@ export default function MenuPage() {
   const { token: authToken, user } = authState;
 
   const cart = useSessionCart(authToken,user?.id);
-  const {items:cartItems,update:setCartItems,canEdit} = cart;
+  const {items:cartItems,update:setCartItems,canEdit,signOut:signOutCart} = cart;
   const [isCartOpen, setIsCartOpen] = useState(false);
 
   // Map of total cart quantity by productId across all variations
@@ -169,12 +187,12 @@ export default function MenuPage() {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
 
   // Auth Modal state
-  const [isAuthOpen, setIsAuthOpen] = useState(false);
+  const [isAuthOpen, setIsAuthOpen] = useState(expired);
   const [authMode, setAuthMode] = useState<"login" | "register">("login");
   const [authEmail, setAuthEmail] = useState("");
   const [authPassword, setAuthPassword] = useState("");
   const [authLoading, setAuthLoading] = useState(false);
-  const [authError, setAuthError] = useState("");
+  const [authError, setAuthError] = useState(expired ? "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại." : "");
   const [resumeCheckoutAfterAuth, setResumeCheckoutAfterAuth] = useState(false);
 
   // Checkout and Order Placement state
@@ -204,7 +222,8 @@ export default function MenuPage() {
   }, []);
   const [paying, setPaying] = useState(false);
   const [paymentError, setPaymentError] = useState("");
-  const [paymentIdempotencyKey, setPaymentIdempotencyKey] = useState<string>("");
+  const paymentInFlight = useRef(false);
+  const payingFromHistory = useRef(0);
 
   // Buzzer Ticket Confirmation state
   const [buzzerTicket, setBuzzerTicket] = useState<BuzzerTicketData | null>(null);
@@ -216,6 +235,37 @@ export default function MenuPage() {
   const [ordersError, setOrdersError] = useState("");
   const [reorderNotice, setReorderNotice] = useState("");
 
+  const alive = useRef(true);
+  const isCurrent = useCallback(() => alive.current && authController.getState().token === authToken,
+    [authController, authToken]);
+  const endSession = useCallback((reason: ResetReason) => {
+    if (!isCurrent()) return;
+    alive.current = false;
+    signOutCart();
+    if (user) {
+      forgetCheckout(user.id);
+      clearPaymentAttempts(user.id);
+    }
+    // Another tab may have just signed in. Never remove its new credentials.
+    if (reason !== "external") authController.clearSession();
+    reset(reason);
+  }, [authController, signOutCart, isCurrent, reset, user]);
+
+  useEffect(() => {
+    alive.current = true;
+    function changed(event: StorageEvent) {
+      if (event.storageArea && event.storageArea !== window.localStorage) return;
+      if (event.key === null || event.key === "brewlite_access_token" || event.key === "brewlite_user") {
+        endSession("external");
+      }
+    }
+    window.addEventListener("storage", changed);
+    return () => {
+      alive.current = false;
+      window.removeEventListener("storage", changed);
+    };
+  }, [endSession]);
+
   // External store controllers
   useEffect(()=>{
     const key=user && rememberedCheckoutKey(user.id);
@@ -223,20 +273,28 @@ export default function MenuPage() {
     const controller=new AbortController();
     fetch(`${API_URL}/orders/checkouts/${key}`,{headers:{Authorization:"Bearer "+authToken},signal:controller.signal,cache:"no-store"})
       .then(async response=>{
-        if (!response.ok || controller.signal.aborted) return;
+        if (controller.signal.aborted) return;
+        if (response.status === 401) { endSession("expired"); return; }
+        if (!response.ok) return;
         const order=await response.json();
         if (controller.signal.aborted || rememberedCheckoutKey(user.id)!==key) return;
         if (order.payable) {
+          const previous = rememberedAttempt(user.id, order.id);
+          if (previous) setSelectedPaymentMethod(previous.method);
           setPendingOrder({id:order.id,status:order.status,paymentMode:order.paymentMode,expiresAt:order.expiresAt,displayDeadline:displayDeadline(order.expiresAt,order.serverTime),totalAmount:Number(order.totalAmount),items:ticketItemsFromOrder(order),isHistorical:true});
-        } else { forgetCheckout(user.id); }
+        } else {
+          if (Number.isSafeInteger(order.id)) finishPayment(user.id, order.id);
+          forgetCheckout(user.id);
+        }
       }).catch(()=>{ /* A subsequent submission with the same key recovers an uncertain response. */ });
     return ()=>controller.abort();
-  },[authToken,user]);
+  },[authToken,user,endSession]);
 
   const handleExpiredOrders = useCallback((ids: number[]) => {
     setOrders(current => current.some(order => ids.includes(order.id) && order.status !== "EXPIRED")
       ? current.map(order => ids.includes(order.id) ? { ...order, status: "EXPIRED" } : order)
       : current);
+    if (user) for (const id of ids) finishPayment(user.id, id);
     if (pendingOrder && ids.includes(pendingOrder.id)) {
       if (user) forgetCheckout(user.id);
       setPendingOrder(null);
@@ -623,8 +681,10 @@ export default function MenuPage() {
       }
 
       const cartRevision = await cart.flush();
+      if (!isCurrent()) return;
       if (promotion && promotion.cartRevision !== cartRevision) throw new Error("Giỏ hàng đã đổi. Hãy áp dụng lại mã ưu đãi.");
       const intent = await checkoutIntent(user!.id,{...payload,cartRevision});
+      if (!isCurrent()) return;
       headers["Idempotency-Key"]=intent.key;
       const response = await fetch(`${API_URL}/orders`, {
         method: "POST",
@@ -633,7 +693,8 @@ export default function MenuPage() {
       });
 
       const responseText = await response.text();
-      if (authController.getState().token !== authToken) return;
+      if (!isCurrent()) return;
+      if (response.status === 401) { endSession("expired"); return; }
       let data: OrderResponse = {};
       try {
         data = responseText ? JSON.parse(responseText) : {};
@@ -652,9 +713,11 @@ export default function MenuPage() {
         const state = await fetch(`${API_URL}/orders/checkouts/${intent.key}`, {
           headers: {Authorization: "Bearer "+authToken}, cache: "no-store",
         });
+        if (!isCurrent()) return;
+        if (state.status === 401) { endSession("expired"); return; }
         if (!state.ok) throw new Error("Chưa xác minh được trạng thái đơn. Hãy thử lại để tiếp tục.");
         const current = await state.json();
-        if (authController.getState().token !== authToken) return;
+        if (!isCurrent()) return;
         deadline = displayDeadline(current.expiresAt,current.serverTime);
         paymentMode = current.paymentMode;
         if (!current.payable) {
@@ -664,7 +727,9 @@ export default function MenuPage() {
       }
       const orderId = data.id;
       const orderStatus = data.status || "PENDING";
-      if (orderId !== undefined) {
+      if (orderId !== undefined && Number.isSafeInteger(orderId) && orderId > 0) {
+        setToasts([]);
+        setPaymentError("");
         setPendingOrder({
           id: orderId,
           status: orderStatus,
@@ -676,9 +741,10 @@ export default function MenuPage() {
           isHistorical: false,
         });
         setShowCheckoutForm(false);
+      } else {
+        throw new Error("Chưa nhận được mã đơn hợp lệ. Kiểm tra lịch sử hoặc thử lại với cùng giỏ.");
       }
 
-      showToast(`Đã tạo đơn hàng #${orderId}! Vui lòng thanh toán.`, "success");
       void refreshProducts();
     } catch (err) {
       setOrderError(err instanceof Error ? err.message : "Không thể thực hiện đặt hàng.");
@@ -691,8 +757,8 @@ export default function MenuPage() {
 
   // ================= 6. XỬ LÝ THANH TOÁN (UC-10: CASHLESS PAYMENT) =================
   async function handleProcessPayment() {
-    if (!pendingOrder || paying) return;
-    if (!authToken) {
+    if (!pendingOrder || paying || paymentInFlight.current || !isCurrent()) return;
+    if (!authToken || !user) {
       openAuthModal("login", false);
       return;
     }
@@ -702,33 +768,26 @@ export default function MenuPage() {
       return;
     }
 
-    setPaymentError("");
-    setPaying(true);
-
-    let key = paymentIdempotencyKey;
-    if (!key) {
-      key = generatePaymentIdempotencyKey();
-      setPaymentIdempotencyKey(key);
+    const paymentAmount = pendingOrder.totalAmount;
+    if (paymentAmount === undefined || !Number.isFinite(paymentAmount) || paymentAmount <= 0) {
+      setPaymentError("Số tiền thanh toán không hợp lệ. Vui lòng kiểm tra lịch sử đơn.");
+      return;
     }
-
-    if (
-      pendingOrder.isHistorical &&
-      (pendingOrder.totalAmount === undefined ||
-        !Number.isFinite(pendingOrder.totalAmount) ||
-        pendingOrder.totalAmount <= 0)
-    ) {
-      setPaymentError("Số tiền thanh toán cho đơn hàng lịch sử không hợp lệ.");
-      setPaying(false);
+    if (!maySubmitPayment(pendingOrder)) {
+      setPaymentError("Không thể tiếp tục thanh toán. Vui lòng kiểm tra trạng thái đơn.");
       return;
     }
 
-    const paymentAmount = pendingOrder.isHistorical
-      ? pendingOrder.totalAmount!
-      : (pendingOrder.totalAmount ?? totalCartPrice);
-
+    setPaymentError("");
+    paymentInFlight.current = true;
+    setPaying(true);
+    const request = new AbortController();
+    const timeout = window.setTimeout(() => request.abort(), 20000);
     try {
+      const key = beginPayment(user.id, pendingOrder.id, selectedPaymentMethod, paymentAmount);
       const res = await fetch(`${API_URL}/payments`, {
         method: "POST",
+        signal: request.signal,
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${authToken}`,
@@ -747,21 +806,27 @@ export default function MenuPage() {
 
       const data = await res.json().catch(() => ({}));
 
-      if (authController.getState().token !== authToken) return;
+      if (!isCurrent()) return;
+      if (res.status === 401) { endSession("expired"); return; }
       if ((res.ok || res.status === 409) && data.status === "REFUNDED") {
         const expired = data.order?.status === "EXPIRED";
-        setPendingOrder((prev) => (prev ? { ...prev, status: expired ? "EXPIRED" : "CANCELLED" } : null));
-        setPaymentError(
+        setPendingOrder(null);
+        setIsPaymentOpen(false);
+        forgetCheckout(user.id);
+        setOrderError(
           expired ? "Khoản thu đến sau hạn giữ nguyên liệu đã được hoàn. Bạn có thể tạo đơn mới." :
           `Rất tiếc, sản phẩm vừa hết hàng khi bạn đang thanh toán. Giao dịch đã được hoàn tiền tự động (Mã hoàn: ${
             data.refundKey || "Đã bồi hoàn"
           }). Đơn hàng đã hủy an toàn.`
         );
-        setPaymentIdempotencyKey("");
+        finishPayment(user.id, pendingOrder.id);
+        setIsCartOpen(true);
+        void refreshProducts();
         return;
       }
 
       if (!res.ok) {
+        if (res.status === 400) finishPayment(user.id, pendingOrder.id);
         const detail = data?.message || `Lỗi thanh toán: HTTP ${res.status}`;
         throw new Error(Array.isArray(detail) ? detail.join(", ") : detail);
       }
@@ -771,18 +836,23 @@ export default function MenuPage() {
         return;
       }
 
-      if (data.status === "FAILED" || !data.success) {
+      if (data.status === "FAILED") {
         setPendingOrder((prev) => (prev ? { ...prev, status: "PAYMENT_FAILED" } : null));
         setPaymentError(
           data.message || "Thanh toán thất bại: Số dư tài khoản không đủ hoặc thẻ bị từ chối."
         );
-        setPaymentIdempotencyKey("");
-        showToast("Thanh toán thất bại. Vui lòng thử lại.", "error");
+        finishPayment(user.id, pendingOrder.id);
         return;
       }
 
       // Thanh toán thành công (PAID)
+      if (!data.success || data.status !== "SUCCESS") {
+        throw new Error("Chưa xác nhận được kết quả. Hãy thử lại với cùng phương thức thanh toán.");
+      }
       const paidOrder = data.order || {};
+      if (paidOrder.id !== undefined && paidOrder.id !== pendingOrder.id) {
+        throw new Error("Phản hồi không đúng đơn. Hãy kiểm tra lịch sử giao dịch.");
+      }
       const buzzerCode = paidOrder.orderCode;
       if (!buzzerCode) {
         throw new Error("Không nhận được mã chuông định danh hợp lệ từ máy chủ.");
@@ -813,8 +883,8 @@ export default function MenuPage() {
       setIsPaymentOpen(false);
       // Xóa pendingOrder để giỏ hàng không hiển thị banner chờ thanh toán nữa (FIX-09)
       setPendingOrder(null);
-      setPaymentIdempotencyKey("");
-      showToast("Thanh toán thành công! ☕", "success");
+      finishPayment(user.id, pendingOrder.id);
+      // The ticket is the confirmation; keep its close button unobstructed.
 
       if (authToken) {
         void fetchOrders();
@@ -822,9 +892,12 @@ export default function MenuPage() {
       void refreshProducts();
     } catch (err: unknown) {
       setPaymentError(
-        err instanceof Error ? err.message : "Đã xảy ra sự cố trong quá trình thanh toán."
+        request.signal.aborted ? "Chưa nhận được kết quả. Kiểm tra lịch sử hoặc thử lại với cùng phương thức."
+          : err instanceof Error ? err.message : "Đã xảy ra sự cố trong quá trình thanh toán."
       );
     } finally {
+      window.clearTimeout(timeout);
+      paymentInFlight.current = false;
       setPaying(false);
     }
   }
@@ -847,11 +920,9 @@ export default function MenuPage() {
         },
       });
 
-      if (requestId !== historyRequest.current) return;
+      if (requestId !== historyRequest.current || !isCurrent()) return;
       if (res.status === 401) {
-        authController.clearSession();
-        setOrders([]);
-        setOrdersError("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.");
+        endSession("expired");
         return;
       }
 
@@ -870,7 +941,7 @@ export default function MenuPage() {
     } finally {
       if (requestId === historyRequest.current) setOrdersLoading(false);
     }
-  }, [authToken, authController]);
+  }, [authToken, endSession, isCurrent]);
 
   useEffect(() => {
     if (authToken && (activeNav === "orders" || activeNav === "account")) {
@@ -885,6 +956,7 @@ export default function MenuPage() {
     const result=await response.json();
     if (!response.ok) throw new Error(result.message || "Chưa hủy được đơn.");
     if (authController.getState().token!==authToken) return;
+    if (user) finishPayment(user.id, id);
     if (pendingOrder?.id===id) {
       if (user) forgetCheckout(user.id);
       setPendingOrder(null); setIsPaymentOpen(false);
@@ -971,13 +1043,17 @@ export default function MenuPage() {
         );
       }
 
-      addItemToCart(
+      if (!isCurrent()) return;
+      if (!addItemToCart(
         liveProduct,
         item.size,
         item.toppings || [],
         item.note || "",
         qtyToAdd
-      );
+      )) {
+        warnings.push(`Chưa thể thêm ${itemName}. Hãy kiểm tra lựa chọn hoặc giỏ hàng.`);
+        continue;
+      }
 
       planned.push({productId:item.productId,size:item.size,toppings:item.toppings ?? [],quantity:qtyToAdd});
       currentCartQuantities[liveProduct.id] = (currentCartQuantities[liveProduct.id] || 0) + qtyToAdd;
@@ -1029,7 +1105,9 @@ export default function MenuPage() {
   }
 
   async function handlePayHistoricalOrder(orderId: number) {
-    if (!authToken) {
+    if (paymentInFlight.current) return;
+    const request = ++payingFromHistory.current;
+    if (!authToken || !user) {
       openAuthModal("login", false);
       return;
     }
@@ -1040,9 +1118,9 @@ export default function MenuPage() {
         cache: "no-store",
       });
 
+      if (!isCurrent() || request !== payingFromHistory.current) return;
       if (res.status === 401) {
-        authController.clearSession();
-        openAuthModal("login", false);
+        endSession("expired");
         return;
       }
 
@@ -1051,6 +1129,7 @@ export default function MenuPage() {
       }
 
       const freshOrder: OrderHistoryItem = await res.json();
+      if (!isCurrent() || request !== payingFromHistory.current || paymentInFlight.current) return;
       if (!freshOrder || freshOrder.id !== orderId) {
         throw new Error("Thông tin đơn hàng không hợp lệ.");
       }
@@ -1107,7 +1186,7 @@ export default function MenuPage() {
         setPickupMethod("AT_COUNTER");
       }
 
-      setPaymentIdempotencyKey(generatePaymentIdempotencyKey());
+      setSelectedPaymentMethod(rememberedAttempt(user.id, orderId)?.method ?? "VIETQR");
       setPaymentError("");
       setIsBuzzerOpen(false);
       setIsPaymentOpen(true);
@@ -1131,11 +1210,7 @@ export default function MenuPage() {
         });
         if (request.signal.aborted) return;
         if (response.status === 401) {
-          authController.clearSession();
-          setOrders([]);
-          setIsAuthOpen(true);
-          setAuthMode("login");
-          setAuthError("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.");
+          endSession("expired");
           return;
         }
         if (!response.ok) throw new Error("Không thể đọc trạng thái đơn.");
@@ -1158,7 +1233,7 @@ export default function MenuPage() {
     void poll();
     const timer = window.setInterval(() => { if (trackHandover) void poll(); }, 5000);
     return () => { request.abort(); window.clearInterval(timer); };
-  }, [ticketId, authToken, authController]);
+  }, [ticketId, authToken, endSession]);
 
   // ================= 8. XỬ LÝ AUTH SUBMIT & LOGOUT =================
   async function handleAuthSubmit(e: FormEvent<HTMLFormElement>) {
@@ -1209,6 +1284,7 @@ export default function MenuPage() {
         throw new Error("Không nhận được token xác thực.");
       }
 
+      if (!isCurrent()) return;
       authController.setSession(accessToken, loggedUser);
       setIsAuthOpen(false);
       setAuthEmail("");
@@ -1228,24 +1304,8 @@ export default function MenuPage() {
   }
 
   function handleLogout() {
-    cart.signOut();
-    if (user) forgetCheckout(user.id);
-    setIsPaymentOpen(false);
-    setIsCartOpen(false);
-    setPendingOrder(null);
-    setPaymentIdempotencyKey("");
-    setCustomerName("");
-    setCustomerPhone("");
-    setShowCheckoutForm(false);
-    setOrderError("");
-    setPaymentError("");
-
-    authController.clearSession();
-    setOrders([]);
-    setActiveNav("menu");
-    setIsBuzzerOpen(false);
-    setBuzzerTicket(null);
-    showToast("Đã đăng xuất tài khoản", "info");
+    window.history.replaceState(null, "", "#menu");
+    endSession("logout");
   }
 
   // ================= 9. LOAD INITIAL PRODUCTS VÀ SYNC LOCATION =================
@@ -1521,15 +1581,16 @@ export default function MenuPage() {
       />
 
       {/* 6. Cashless Checkout Screen / Modal */}
-      {pendingOrder && (
+      {pendingOrder && isPaymentOpen && (
         <CheckoutScreen
+          key={pendingOrder.id}
           isOpen={isPaymentOpen}
           onClose={() => setIsPaymentOpen(false)}
           orderId={pendingOrder.id}
           expiresAt={pendingOrder.expiresAt}
           displayDeadline={pendingOrder.displayDeadline}
           paymentMode={pendingOrder.paymentMode}
-          totalAmount={pendingOrder.totalAmount || totalCartPrice}
+          totalAmount={pendingOrder.totalAmount ?? 0}
           pickupMethod={pickupMethod}
           onPickupMethodChange={setPickupMethod}
           tableNumber={tableNumber}
@@ -1579,7 +1640,7 @@ export default function MenuPage() {
       )}
 
       {/* 8. Toast Feedback System */}
-      <ToastContainer toasts={toasts} onDismiss={dismissToast} />
+      {!isPaymentOpen && !isBuzzerOpen && <ToastContainer toasts={toasts} onDismiss={dismissToast} />}
     </div>
   );
 }

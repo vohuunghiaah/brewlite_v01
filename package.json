@@ -5,6 +5,7 @@
   "private": true,
   "scripts": {
     "dev:frontend": "npm --prefix apps/web run dev",
+    "demo:checkout": "npm run build:frontend && node scripts/demo-checkout.mjs",
     "dev:backend": "npm --prefix apps/api run start:dev",
     "build:frontend": "npm --prefix apps/web run build",
     "build:backend": "npm --prefix apps/api run build",

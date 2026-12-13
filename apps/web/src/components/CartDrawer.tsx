@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { X, ShoppingBag, Trash2, Tag, ArrowRight } from "lucide-react";
 import { formatVND } from "./Header";
+import { menuUnit } from "./MenuScreen";
 import { originalOptions, type MenuOptions } from "./menu-options";
 import { CartItem } from "../app/menu/session-cart";
 
@@ -42,7 +43,7 @@ interface CartDrawerProps {
   onCustomerPhoneChange: (val: string) => void;
   onProceedOrder: (promotion?: PromotionQuote) => void;
   isCreatingOrder: boolean;
-  pendingOrder: { id: number; status: string } | null;
+  pendingOrder: { id: number; status: string; totalAmount?: number; isHistorical?: boolean } | null;
   onOpenPaymentModal: () => void;
   orderError?: string;
   onNewOrder?: () => void;
@@ -98,6 +99,7 @@ export default function CartDrawer({
   const totalQuantity = cartItems.reduce((sum, item) => sum + item.quantity, 0);
   const subtotal = cartItems.reduce((sum, item) => sum + item.subtotal, 0);
   const grandTotal = activeQuote ? activeQuote.netCents / 100 : subtotal;
+  const payable = pendingOrder?.status === "PENDING" || pendingOrder?.status === "PAYMENT_FAILED";
 
   const handleApplyVoucher = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -133,7 +135,7 @@ export default function CartDrawer({
         aria-hidden={!isOpen ? "true" : undefined}
         inert={!isOpen ? true : undefined}
         tabIndex={-1}
-        className={`fixed top-0 right-0 bottom-0 z-50 bg-white w-full sm:w-[420px] max-w-full h-full flex-col shadow-2xl overflow-hidden ${
+        className={`cafe-drawer fixed top-0 right-0 bottom-0 z-50 bg-white w-full sm:w-[420px] max-w-full h-full flex-col shadow-2xl overflow-hidden ${
           isOpen ? "flex pointer-events-auto" : "hidden pointer-events-none"
         }`}
       >
@@ -144,7 +146,7 @@ export default function CartDrawer({
             <h2 className="font-extrabold text-[#3D261D] text-lg">
               Giỏ hàng của bạn
               {totalQuantity > 0 && (
-                <span className="ml-2 text-[#C28D58] text-base font-black">
+                <span className="ml-2 text-[#754426] text-base font-bold">
                   ({totalQuantity})
                 </span>
               )}
@@ -168,10 +170,16 @@ export default function CartDrawer({
         )}
 
         {/* Pending Order Banner (Section D) */}
-        {pendingOrder && pendingOrder.status === "PENDING" && (
-          <div role="status" className="m-4 mb-0 bg-[#FEF3C7] border border-[#FDE68A] text-[#92400E] p-3 rounded-2xl text-xs font-semibold">
-            Đặt hàng thành công! Mã đơn hàng: #{pendingOrder.id}. Trạng thái: Chờ thanh toán. Giỏ hàng được giữ nguyên để tiến hành thanh toán.
-            {onNewOrder && (
+        {pendingOrder && payable && (
+          <div role="status" className="cafe-held">
+            {pendingOrder.status === "PAYMENT_FAILED"
+              ? `Đơn #${pendingOrder.id} chưa thanh toán thành công. Bạn có thể thử lại trong thời gian giữ nguyên liệu.`
+              : pendingOrder.isHistorical
+                ? `Đơn #${pendingOrder.id} đang chờ thanh toán. Số tiền của đơn này độc lập với giỏ hiện tại.`
+                : `Đặt hàng thành công! Mã đơn hàng: #${pendingOrder.id}. Trạng thái: Chờ thanh toán. Giỏ hàng được giữ nguyên để tiến hành thanh toán.`}
+            {pendingOrder.totalAmount !== undefined && Number.isFinite(pendingOrder.totalAmount) && pendingOrder.totalAmount > 0 &&
+              <p className="mt-1 font-bold">Số tiền của đơn: {formatVND(pendingOrder.totalAmount)}</p>}
+            {onNewOrder && cartItems.length > 0 && (
               <button
                 type="button"
                 onClick={onNewOrder}
@@ -222,7 +230,7 @@ export default function CartDrawer({
               return (
                 <div
                   key={item.key}
-                  className="bg-[#FAF6F0] border border-[#EFE8DF] rounded-2xl p-3.5 space-y-2.5 transition-all hover:border-[#C28D58]/40"
+                  className="cafe-cart-line space-y-2.5"
                 >
                   <div className="flex items-start justify-between gap-3">
                     {/* Item Thumbnail Image */}
@@ -240,7 +248,7 @@ export default function CartDrawer({
                         <span className="font-extrabold text-[#3D261D] text-sm leading-tight">
                           {item.productName}
                         </span>
-                        <span className="text-xs font-bold text-[#C28D58] bg-[#EFE8DF] px-2 py-0.5 rounded-full">
+                        <span className="text-xs font-bold text-[#6B4235] bg-[#EFE8DF] px-2 py-0.5 rounded-full">
                           {sizeBadge}
                         </span>
                       </div>
@@ -265,7 +273,7 @@ export default function CartDrawer({
                       )}
 
                       <p className="text-xs text-[#6B4235] mt-1">
-                        {formatVND(item.unitPrice)} / ly
+                        {formatVND(item.unitPrice)} / {menuUnit(item.productName)}
                       </p>
                     </div>
 
@@ -274,7 +282,7 @@ export default function CartDrawer({
                       onClick={() => onRemoveItem(item.key)}
                       aria-label={`Xóa ${item.productName} khỏi giỏ`}
                       title="Xóa món"
-                      className="text-gray-400 hover:text-[#EF4444] p-1.5 transition-colors"
+                      className="text-stone-600 hover:text-red-800 p-1.5 transition-colors"
                     >
                       <Trash2 size={16} />
                     </button>
@@ -329,7 +337,7 @@ export default function CartDrawer({
                       </button>
                     </div>
 
-                    <span className="text-sm font-black text-[#C28D58]">
+                    <span className="text-sm font-black text-[#824419]">
                       {formatVND(item.subtotal)}
                     </span>
                   </div>
@@ -426,7 +434,7 @@ export default function CartDrawer({
                   type="button"
                   disabled={isCreatingOrder || quoting || (!!voucherCode.trim() && !activeQuote)}
                   onClick={() => onProceedOrder(activeQuote ?? undefined)}
-                  className="w-full bg-[#C28D58] hover:bg-[#3D261D] text-white py-2.5 rounded-xl text-xs font-bold transition-colors shadow flex items-center justify-center gap-1.5"
+                  className="w-full bg-[#6B4235] hover:bg-[#3D261D] text-white py-2.5 rounded-xl text-xs font-bold transition-colors shadow flex items-center justify-center gap-1.5"
                 >
                   <span>Xác nhận đặt hàng</span>
                   <ArrowRight size={14} />
@@ -437,36 +445,36 @@ export default function CartDrawer({
         )}
 
         {/* Footer Summary & Checkout button */}
-        {cartItems.length > 0 && (
-          <div className="p-4 sm:p-5 border-t border-[#EFE8DF] bg-[#FDFCFA] space-y-3">
-            <div className="space-y-1.5 text-xs">
+        {(cartItems.length > 0 || payable) && (
+          <div className="cafe-summary space-y-2">
+            {cartItems.length > 0 && <div className="space-y-1.5 text-xs">
               <div className="flex justify-between text-[#6B4235]">
                 <span>Tạm tính</span>
                 <span className="font-bold text-[#3D261D]">{formatVND(subtotal)}</span>
               </div>
               <div className="flex justify-between text-sm sm:text-base font-extrabold text-[#3D261D] pt-1 border-t border-[#EFE8DF]">
                 <span>Tổng cộng ({totalQuantity} món):</span>
-                <span className="text-[#C28D58] font-black">{formatVND(grandTotal)}</span>
+                <span className="text-[#824419] font-black">{formatVND(grandTotal)}</span>
               </div>
-            </div>
+            </div>}
 
             {/* Action buttons */}
-            {pendingOrder && (pendingOrder.status === "PENDING" || pendingOrder.status === "PAYMENT_FAILED") && (
+            {pendingOrder && payable && (
               <button
                 type="button"
                 onClick={onOpenPaymentModal}
-                className="w-full bg-[#10B981] hover:bg-emerald-600 text-white py-3 rounded-2xl font-bold text-xs sm:text-sm transition-all shadow-md flex items-center justify-center gap-2 active:scale-95"
+                className="cafe-pay"
               >
                 <span>Tiếp tục thanh toán đơn #{pendingOrder.id}</span>
                 <ArrowRight size={16} />
               </button>
             )}
 
-            {!showCheckoutForm && (
+            {!showCheckoutForm && cartItems.length > 0 && (
               <button
                 type="button"
                 onClick={onStartCheckout}
-                className="w-full bg-[#3D261D] hover:bg-[#C28D58] text-white py-3 rounded-2xl font-bold text-xs sm:text-sm transition-all shadow-md flex items-center justify-center gap-2 active:scale-95"
+                className="cafe-checkout"
               >
                 <span>Tiếp tục đặt hàng</span>
                 <ArrowRight size={16} />
