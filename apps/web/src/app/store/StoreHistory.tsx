@@ -1,5 +1,6 @@
 "use client";
 
+import OrderStatusLink from "../../components/OrderStatusLink";
 import {useState,type FormEvent} from "react";
 type Api=(token:string,path:string,init?:RequestInit)=>Promise<unknown>;
 interface Props {token:string;api:Api}
@@ -94,6 +95,7 @@ export function StoreOrders({token,api}:Props) {
         <p>{date(detail.order.createdAt)} · {states[detail.order.status] ?? detail.order.status} · {detail.order.pickupMethod==="AT_TABLE" ? "Bàn "+detail.order.tableNumber : "Tại quầy"}</p>
         <ul>{detail.items.map(i=><li key={i.id}>{i.quantity} × {i.productName} · {i.size} {i.toppings.join(", ")} · {money(i.subtotal)}</li>)}</ul>
         <p>Tổng đơn {money(detail.order.totalAmount)} · Giảm {money(detail.order.discount)} · Đã hoàn {money(detail.order.refunded)}</p>
+        <OrderStatusLink id={detail.order.id} status={detail.order.status} />
         {detail.order.cancelReason && <p>Lý do hủy · {detail.order.cancelReason}</p>}
         {detail.order.canCancel && <form className="grid max-w-lg gap-2" onSubmit={cancel}>
           <label>Lý do hủy đơn<input className={field} name="reason" required maxLength={250} onChange={()=>setConfirm(false)}/></label>

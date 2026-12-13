@@ -86,5 +86,23 @@ try {
   await audit.getByRole('button',{name:'Sự kiện trước đó'}).click();
   await audit.getByRole('button',{name:'Về đầu nhật ký'}).waitFor();
   assert.equal(await audit.locator('ol > li').count(),1);
+  await page.getByRole('combobox',{name:/^Trạng thái đơn/}).selectOption('PAID');
+  await page.getByRole('button',{name:'Tìm đơn',exact:true}).click();
+  await page.getByRole('button',{name:new RegExp('^Đơn #'+paid.id+' ·')}).click();
+  await section.getByRole('link',{name:'Chuyển trạng thái đơn #'+paid.id,exact:true}).click();
+  const focused=page.getByRole('article',{name:'Đơn #'+paid.id,exact:true});
+  await focused.getByRole('button',{name:'Nhận đơn',exact:true}).click();
+  await focused.getByRole('button',{name:'Bắt đầu pha',exact:true}).click();
+  await focused.getByRole('button',{name:'Pha xong',exact:true}).click();
+  await focused.getByLabel('Mã nhận của khách').waitFor();
+  assert.equal(await page.getByRole('article').count(),1);
+  const ready=await (await call('GET','/orders/'+paid.id,buyer)).json();
+  assert.equal(ready.status,'READY');
+  await focused.getByLabel('Mã nhận của khách').fill(ready.pickupCode);
+  await focused.getByRole('button',{name:'Xác nhận giao',exact:true}).click();
+  await page.getByText('Đã giao đồ uống. Đơn #'+paid.id+' đã hoàn tất.',{exact:true}).waitFor();
+  assert.equal((await (await call('GET','/orders/'+paid.id,buyer)).json()).status,'COMPLETED');
+  await page.getByRole('link',{name:'Xem toàn bộ hàng đợi'}).click();
+  await page.getByRole('heading',{name:'Hàng đợi pha chế',exact:true}).waitFor();
   console.log('Store history PASS: role isolation, 31 same-time events without gaps, browser order lookup, conditional cancellation, hold released once, paid order preserved, actor history.');
 }finally {await browser?.close();await db.end();}

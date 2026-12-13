@@ -9,7 +9,8 @@ import { LoyaltyAdmin } from "./LoyaltyAdmin";
 import { ReportPanel } from "./ReportPanel";
 import { PromotionPanel } from "./PromotionPanel";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { API_URL } from "../api-url";
 import { createAuthController } from "../menu/menu-controller.mjs";
 
@@ -37,7 +38,7 @@ async function api(token: string, path: string, init?: RequestInit) {
   return data;
 }
 
-function OrderCard({ order, token, refresh }: { order: Order; token: string; refresh: () => Promise<void> }) {
+function OrderCard({ order, token, refresh, onHandover }: { order: Order; token: string; refresh: () => Promise<void>; onHandover?: () => void }) {
   const [code,setCode] = useState("");
   const [issue,setIssue] = useState("");
   const [showIssue,setShowIssue] = useState(false);
@@ -52,6 +53,7 @@ function OrderCard({ order, token, refresh }: { order: Order; token: string; ref
     setBusy(true); setMessage("");
     try {
       await api(token, "/store/orders/" + order.id + "/actions", { method:"POST", body:JSON.stringify({...body,requestId:pending.current.id}) });
+      if (action === "HANDOVER") onHandover?.();
       pending.current = null; setIssue(""); setShowIssue(false);
       if (action === "INCIDENT") setMessage("Đã ghi sự cố.");
       await refresh();
@@ -89,11 +91,12 @@ const filters = [
   ["ALL", "Tất cả"], ["PAID", "Chờ pha"], ["PREPARING", "Đang pha"], ["READY", "Chờ giao"],
 ] as const;
 
-function Queue({token, role}: {token:string; role:Role}) {
+function Queue({token, role, orderId}: {token:string; role:Role; orderId:number | null}) {
   const [filter,setFilter]=useState<(typeof filters)[number][0]>("ALL");
+  const [handedOver,setHandedOver]=useState(false);
   const [updated,setUpdated]=useState("");
   const [denied,setDenied]=useState(false);
-  const [after,setAfter]=useState(0);
+  const [after,setAfter]=useState(orderId === null ? 0 : orderId - 1);
   const [next,setNext]=useState<number | null>(null);
   const [orders,setOrders]=useState<Order[] | null>(null);
   const [alerts,setAlerts]=useState<Alert[]>([]);
@@ -107,13 +110,14 @@ function Queue({token, role}: {token:string; role:Role}) {
       const [queue,stock]=await Promise.all([api(token,"/store/queue?after="+after,{signal:request.signal}),api(token,"/store/stock-alerts",{signal:request.signal})]);
       if (request.signal.aborted) return;
       setDenied(false); setUpdated(clock.format(new Date()));
-      setOrders(queue.orders); setNext(queue.next); setAlerts(stock); setError("");
+      setOrders(orderId === null ? queue.orders : queue.orders.filter((order:Order) => order.id === orderId));
+      setNext(queue.next); setAlerts(stock); setError("");
     } catch (failure) {
       if (request.signal.aborted) return;
       if (failure && typeof failure==="object" && "status" in failure && [401,403].includes(Number(failure.status))) {setDenied(true);setOrders([]);setAlerts([]);setNext(null);}
       setError(failure instanceof Error ? failure.message : "Chưa tải được hàng đợi.");
     }
-  },[token,after]);
+  },[token,after,orderId]);
   useEffect(()=>{
     const initial=window.setTimeout(refresh,0);
     const timer=window.setInterval(refresh,10000);
@@ -121,6 +125,20 @@ function Queue({token, role}: {token:string; role:Role}) {
     return ()=>{active.current?.abort();window.clearTimeout(initial);window.clearInterval(timer);document.removeEventListener("visibilitychange",refresh);};
   },[refresh]);
   if (denied) return <p role="alert">Phiên đã hết hạn hoặc tài khoản không còn quyền truy cập. Vui lòng đăng nhập lại.</p>;
+  if (orderId !== null) {
+    const order = orders?.[0];
+    return <section className="mx-auto max-w-xl space-y-4">
+      <h1 className="text-2xl font-extrabold">Chuyển trạng thái đơn #{orderId}</h1>
+      {error && <p role="alert">{error}</p>}
+      {orders === null && !error && <p role="status">Đang tải đơn…</p>}
+      {handedOver ? <p role="status">Đã giao đồ uống. Đơn #{orderId} đã hoàn tất.</p> : order && <OrderCard order={order} token={token} refresh={refresh} onHandover={()=>setHandedOver(true)} />}
+      {!handedOver && orders?.length === 0 && <p role="status">Đơn hiện không còn trong hàng đợi pha chế.</p>}
+      <div className="flex flex-wrap items-center gap-4">
+        <Link href="/store" className="inline-flex min-h-11 items-center font-semibold underline">Xem toàn bộ hàng đợi</Link>
+        <button className={secondary} onClick={()=>void refresh()}>Tải lại</button>
+      </div>
+    </section>;
+  }
   const match = (order:Order) => filter === "ALL" || order.status === filter;
   const admin = role === "ADMIN" && updated !== "";
   function goTo(cursor:number) {
@@ -187,7 +205,10 @@ function Queue({token, role}: {token:string; role:Role}) {
   </>;
 }
 
-export default function StorePage() {
+function StoreConsole() {
+  const selected = useSearchParams().get("order");
+  const orderId = selected !== null && /^[1-9]\d{0,9}$/.test(selected) && Number(selected) <= 2147483647
+    ? Number(selected) : null;
   const auth=useMemo(()=>createAuthController(),[]);
   const {token,user}=useSyncExternalStore<Session>(auth.subscribe,auth.getState,auth.getServerSnapshot);
   useEffect(()=>{
@@ -196,7 +217,11 @@ export default function StorePage() {
   },[]);
   return <main className="mx-auto min-h-screen max-w-6xl bg-[#faf6f0] px-5 py-6 text-[#3d261d] sm:px-8">
     <Link href="/menu#account" className="mb-5 inline-flex min-h-10 items-center font-semibold underline">Tài khoản BrewLite</Link>
-    {token && user && (user.role==="STAFF" || user.role==="ADMIN") ? <Queue key={user.id} token={token} role={user.role} />
+    {token && user && (user.role==="STAFF" || user.role==="ADMIN") ? <Queue key={`${user.id}-${orderId ?? "all"}`} token={token} role={user.role} orderId={orderId} />
       : <p>Đăng nhập bằng tài khoản nhân viên hoặc quản trị để mở hàng đợi.</p>}
   </main>;
+}
+
+export default function StorePage() {
+  return <Suspense fallback={<p role="status">Đang mở quầy…</p>}><StoreConsole /></Suspense>;
 }
